@@ -129,6 +129,24 @@ export default function App() {
   // Shell state
   const [tab, setTab] = useState<PcTab>('home')
   const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('favorites')
+  const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('playora.pc.sidebar_expanded_v1') === 'true'
+    } catch {
+      return false
+    }
+  })
+  const toggleSidebar = useCallback(() => {
+    setSidebarExpanded((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem('playora.pc.sidebar_expanded_v1', String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }, [])
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<CatalogItem[]>([])
@@ -262,17 +280,20 @@ export default function App() {
     }
   }, [inTauri])
 
-  // Ctrl+K / Cmd+K global search shortcut
+  // Ctrl+K / Cmd+K global search & Ctrl+B / Cmd+B sidebar toggle shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setSearchOpen((v) => !v)
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        toggleSidebar()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [toggleSidebar])
 
   // Load Browse catalog (cache-first via playora-core)
   const loadBrowse = useCallback(
@@ -780,11 +801,12 @@ export default function App() {
   const savedIds = useMemo(() => new Set(favorites.map((f) => f.subject_id)), [favorites])
 
   return (
-    <div className="h-dvh w-full bg-[#07080b] text-[#f4f4f6] relative overflow-hidden">
-      {/* Hotstar PC-style fixed slim rail with hover-expand gradient overlay */}
+    <div className="h-dvh w-full flex bg-[var(--pc-canvas)] text-[#f4f4f6] relative overflow-hidden">
+      {/* Reserved Spatial Navigation Rail (in-flow flex sibling — zero content overlap) */}
       {!playerPayload && (
         <Sidebar
           active={tab}
+          expanded={sidebarExpanded}
           hasDetailOpen={Boolean(selectedItem)}
           activeDownloads={activeDownloads}
           onSelect={(next) => {
@@ -793,13 +815,14 @@ export default function App() {
             if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0
           }}
           onOpenSearch={() => setSearchOpen(true)}
+          onToggleExpanded={toggleSidebar}
         />
       )}
 
-      {/* Full-bleed Main Content Area (content bleeds under the slim left rail) */}
+      {/* Main Content Stage (flex-1 min-w-0 keeps every pixel clear of the rail) */}
       <main
         ref={mainScrollRef}
-        className="w-full h-full overflow-y-auto overflow-x-clip overscroll-y-contain"
+        className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip overscroll-y-contain"
       >
         {selectedItem ? (
           <DetailScreen

@@ -866,13 +866,14 @@ html.mpv-active #root {
 }
 
 /* ============================================================================
-   Playora PC — Unified Desktop Design System Tokens
-   Calm, cinematic, low-blur dark hierarchy tuned for Hyprland/Wayland
-   (WebKitGTK) and Windows 10/11 (WebView2).
+   Playora PC — Six-Pillar Design System Tokens
+   Consolidated dark color blocking, surface hierarchy, border contrast,
+   and lightweight compositor-only motion for Hyprland/Wayland & Windows.
    ============================================================================ */
 :root {
   --pc-canvas: #07080b;
-  --pc-rail: rgba(10, 12, 18, 0.96);
+  --pc-rail: #0a0c12;
+  --pc-stage: #0b0d14;
   --pc-surface: #0e1016;
   --pc-surface-raised: #141720;
   --pc-surface-hover: #1b1f2b;

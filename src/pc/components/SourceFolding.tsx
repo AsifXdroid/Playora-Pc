@@ -14,7 +14,7 @@
 import { Captions, Check, ChevronDown, Download, Loader2, Star, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatBytes, type ProviderKind, type Release } from '../../api/moviebox'
-import { isDownloadableRelease, isHindi, rankReleases, type RankedRelease } from '../smartPick'
+import { isHindi, rankReleases, type RankedRelease } from '../smartPick'
 import { providerLabel } from '../types'
 
 export interface ProviderGroup {
@@ -251,12 +251,12 @@ export function SourceFolding({
     return (
       <div
         key={`${rel.provider}-${rel.filename}-${rel.size_bytes ?? 0}-${pinned ? 'pin' : 'row'}`}
-        className={`rounded-2xl flex items-stretch gap-2 p-2.5 ${
+        className={`rounded-2xl flex items-stretch gap-2 p-2.5 transition-colors duration-150 ${
           isSel
             ? 'border-2 border-white bg-white/[0.12]'
             : isBestRow
-              ? 'border border-white/60 bg-white/[0.08]'
-              : 'border border-white/[0.08] bg-[#141720]'
+              ? 'border border-white/60 bg-white/[0.08] hover:bg-white/[0.11]'
+              : 'border border-[var(--pc-border)] bg-[var(--pc-surface-raised)] hover:border-[var(--pc-border-strong)] hover:bg-[var(--pc-surface-hover)]'
         }`}
       >
         <button
@@ -276,7 +276,7 @@ export function SourceFolding({
           ]
             .filter(Boolean)
             .join(', ')}
-          className="min-w-0 flex-1 flex items-stretch gap-3 text-left"
+          className="min-w-0 flex-1 flex items-stretch gap-3 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           {/* Quality — large badge, first thing the eye lands on */}
           <span
@@ -368,33 +368,16 @@ export function SourceFolding({
             )}
           </span>
         </button>
-        {onDownloadRelease && (() => {
-          const downloadable = isDownloadableRelease(rel)
-          return (
-            <button
-              type="button"
-              disabled={!downloadable}
-              onClick={() => onDownloadRelease(rel)}
-              title={
-                downloadable
-                  ? 'Download this source'
-                  : 'Streaming manifest (HLS/DASH) cannot be downloaded'
-              }
-              aria-label={
-                downloadable
-                  ? 'Download this source'
-                  : 'Streaming source cannot be downloaded'
-              }
-              className={`w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0 self-center transition-colors ${
-                downloadable
-                  ? 'text-zinc-200 hover:bg-white/[0.16]'
-                  : 'text-zinc-600 opacity-40 cursor-not-allowed'
-              }`}
-            >
-              <Download className="w-4 h-4" />
-            </button>
-          )
-        })()}
+        {onDownloadRelease && (
+          <button
+            type="button"
+            onClick={() => onDownloadRelease(rel)}
+            aria-label="Download this source"
+            className="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 shrink-0 self-center transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <Download className="w-4 h-4" />
+          </button>
+        )}
       </div>
     )
   }
@@ -416,12 +399,12 @@ export function SourceFolding({
         const range = sizeRange(g.ranked)
         const bestQuality = g.ranked[0] ? qualityLabel(g.ranked[0].release) : null
         return (
-          <div key={g.provider} className="rounded-2xl border border-[var(--pc-border)] overflow-hidden bg-[var(--pc-surface)]">
+          <div key={g.provider} className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenProvider(open ? null : g.provider)}
               aria-expanded={open}
-              className="w-full px-3.5 py-3 flex items-center gap-2.5 bg-white/[0.03] hover:bg-white/[0.07] transition-colors duration-150 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
+              className="w-full px-3.5 py-3 flex items-center gap-2.5 bg-white/[0.03] hover:bg-white/[0.07] text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-white">
@@ -455,7 +438,7 @@ export function SourceFolding({
                 )}
               </span>
               {g.ranked.length > 0 && (
-                <span className="h-6 min-w-6 px-2 rounded-full bg-white/[0.10] text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+                <span className="h-6 min-w-6 px-2 rounded-full bg-white/[0.10] text-white text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0">
                   {g.ranked.length}
                 </span>
               )}
@@ -478,7 +461,7 @@ export function SourceFolding({
                   <button
                     type="button"
                     onClick={() => setShowAll((s) => toggleIn(s, g.provider))}
-                    className="w-full h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-medium text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="w-full h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.10] text-xs font-medium text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     {showAll.has(g.provider)
                       ? 'Show fewer'
@@ -489,7 +472,7 @@ export function SourceFolding({
                   <button
                     type="button"
                     onClick={() => setShowHuge((s) => toggleIn(s, g.provider))}
-                    className="w-full h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs text-zinc-400 hover:text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="w-full h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs text-zinc-400 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     {showHuge.has(g.provider)
                       ? 'Hide larger files'

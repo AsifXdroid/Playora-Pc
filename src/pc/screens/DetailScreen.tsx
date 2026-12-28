@@ -127,12 +127,8 @@ export function DetailScreen({
   // Cross-provider Smart Folding groups (ported verbatim from Playora v1.2.0)
   const providerGroups: ProviderGroup[] = useMemo(() => {
     const serving = streams?.served_by
-    const baseProviders: ProviderGroup['provider'][] = ['moviebox', 'fourkhdhub', 'dramachi', 'addons']
-    if (serving && !baseProviders.includes(serving)) baseProviders.push(serving)
-    for (const alt of alternatives) {
-      if (!baseProviders.includes(alt.provider)) baseProviders.push(alt.provider)
-    }
-    return baseProviders.map((provider) => {
+    const all = ['moviebox', 'fourkhdhub', 'dramachi', 'addons'] as const
+    return all.map((provider) => {
       if (provider === serving) {
         return {
           provider,
@@ -287,20 +283,20 @@ export function DetailScreen({
           }}
         />
 
-        {/* Top floating Back control (cleared of 72px Hotstar rail) */}
-        <div className="relative z-10 pl-[88px] pr-8 pt-6">
+        {/* Top floating Back control */}
+        <div className="relative z-10 px-6 lg:px-8 pt-6">
           <button
             type="button"
             onClick={onBack}
-            className="h-10 px-4 rounded-full bg-[#0b0d13]/82 hover:bg-[#161923] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 w-fit focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="h-10 px-4 rounded-full bg-[#0b0d13]/88 hover:bg-[#161923] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 w-fit focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
         </div>
 
-        {/* Bottom-left Apple TV+ Title + Metadata + Action Block */}
-        <div className="relative z-10 pl-[88px] pr-8 pb-12 pt-20 max-w-4xl space-y-5">
+        {/* Bottom-left Editorial Title + Metadata + Action Block */}
+        <div className="relative z-10 px-6 lg:px-8 pb-12 pt-20 max-w-4xl space-y-5">
           {/* Eyebrow metadata */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-zinc-200/90">
             {metaItems.map((m, i) => (
@@ -310,7 +306,7 @@ export function DetailScreen({
               </span>
             ))}
             {details?.imdb_rating && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-300/25 text-amber-200 font-semibold">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-300/25 text-amber-200 font-semibold tabular-nums">
                 <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
                 {details.imdb_rating}
               </span>
@@ -327,7 +323,7 @@ export function DetailScreen({
 
           {/* Commanding Display Title */}
           <div className="space-y-2">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.03] drop-shadow-[0_8px_32px_rgba(0,0,0,0.65)]">
+            <h1 className="text-[clamp(2rem,4vw,3.5rem)] font-bold tracking-tight text-white leading-[1.04] drop-shadow-[0_8px_32px_rgba(0,0,0,0.65)]">
               {displayTitle}
             </h1>
             {details?.tagline && (
@@ -365,13 +361,13 @@ export function DetailScreen({
             )
           )}
 
-          {/* Command Action Row (Apple TV+ style) */}
+          {/* Command Action Row */}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
               onClick={() => onPlay(bestRelease, 'builtin')}
               disabled={streamsLoading && !bestRelease}
-              className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-60 shadow-[0_14px_38px_rgba(0,0,0,0.5)]"
+              className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:opacity-60 shadow-[0_12px_32px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <Play className="w-4 h-4 fill-current" />
               {streamsLoading && !bestRelease
@@ -387,7 +383,7 @@ export function DetailScreen({
               type="button"
               onClick={() => onPlay(bestRelease, 'mpv')}
               title="Open in external mpv"
-              className="h-12 px-4 rounded-xl bg-[#10131b]/88 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="h-12 px-4 rounded-xl bg-[#10131b]/90 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               External mpv
@@ -403,7 +399,7 @@ export function DetailScreen({
                     isSeries ? selectedEpisode : 0,
                   )
                 }
-                className="h-12 px-4 rounded-xl bg-[#10131b]/88 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="h-12 px-4 rounded-xl bg-[#10131b]/90 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <Download className="w-3.5 h-3.5" />
                 Download
@@ -413,7 +409,7 @@ export function DetailScreen({
             <button
               type="button"
               onClick={() => sourcesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="h-12 px-4 rounded-xl bg-[#0b0d13]/82 hover:bg-[#161923] border border-[var(--pc-border)] text-xs font-medium text-zinc-200 flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="h-12 px-4 rounded-xl bg-[#0b0d13]/85 hover:bg-[#161923] border border-[var(--pc-border)] text-xs font-medium text-zinc-200 flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               {streamsLoading ? (
                 <RotateCw className="w-3.5 h-3.5 animate-spin text-zinc-300" />
@@ -428,7 +424,7 @@ export function DetailScreen({
             </button>
           </div>
 
-          {/* Subtle Apple TV+ cast/director credits line */}
+          {/* Subtle cast/director credits line */}
           {(details?.stars || details?.director) && (
             <div className="pt-1 text-xs text-zinc-400 flex flex-wrap gap-x-6 gap-y-1">
               {details.director && (
@@ -448,8 +444,8 @@ export function DetailScreen({
         </div>
       </section>
 
-      {/* ── Below-the-Fold Apple TV+ Content Shelves ──────────────────────── */}
-      <div className="pl-[88px] pr-8 space-y-12 pt-4">
+      {/* ── Below-the-Fold Content Shelves ────────────────────────────────── */}
+      <div className="px-6 lg:px-8 space-y-12 pt-6">
         {/* Episodes Shelf (for Series & Anime) */}
         {isSeries && seasons.length > 0 && (
           <section className="space-y-5">
@@ -534,15 +530,15 @@ export function DetailScreen({
                       if (batchMode) toggleBatchEp(ep.number)
                       else onSelectEpisode(ep.season, ep.number)
                     }}
-                    className={`group text-left space-y-2.5 rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
+                    className="group text-left space-y-2.5 rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <div
-                      className={`relative aspect-video rounded-2xl overflow-hidden bg-[#12151e] border transition-colors ${
+                      className={`relative aspect-video rounded-2xl overflow-hidden bg-[var(--pc-surface)] border transition-colors ${
                         active && !batchMode
                           ? 'border-white/70 ring-1 ring-white/30'
                           : ticked
                             ? 'border-white/80'
-                            : 'border-white/[0.08] group-hover:border-white/30'
+                            : 'border-[var(--pc-border)] group-hover:border-white/30'
                       }`}
                     >
                       {poster ? (
@@ -552,7 +548,7 @@ export function DetailScreen({
                           loading="lazy"
                           decoding="async"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-center opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-300"
+                          className="w-full h-full object-cover object-center opacity-75 group-hover:opacity-95 group-hover:scale-105 transition-[transform,opacity] duration-300"
                         />
                       ) : (
                         <div
@@ -563,7 +559,7 @@ export function DetailScreen({
                         />
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-                      <span className="absolute left-3 bottom-2.5 text-xs font-mono font-semibold text-white/95 bg-[#0b0d13]/85 px-2 py-0.5 rounded-md border border-[var(--pc-border)]">
+                      <span className="absolute left-3 bottom-2.5 text-xs font-mono font-semibold text-white/95 bg-[#0b0d13]/88 px-2 py-0.5 rounded-md border border-[var(--pc-border)]">
                         E{ep.number}
                       </span>
 

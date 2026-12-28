@@ -10,8 +10,7 @@ import {
 } from '../../api/moviebox'
 import { PosterArt } from '../../components/PosterArt'
 import { PcPosterCard } from '../components/PcPosterCard'
-import { formatSpeed, isActiveDownloadStatus, type LibrarySubTab } from '../types'
-import { plainDownloadReason } from '../smartPick'
+import { formatSpeed, type LibrarySubTab } from '../types'
 
 function favToCatalog(f: FavoriteItem): CatalogItem {
   return {
@@ -42,14 +41,14 @@ export function LibraryScreen({
   onRemoveHistory: (h: UiHistoryItem) => void
 }) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
       <div className="min-h-[42px] flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight text-white">Library</h1>
         <div className="bg-[var(--pc-surface)] border border-[var(--pc-border)] p-1 rounded-full flex items-center gap-1">
           <button
             type="button"
             onClick={() => onSubTabChange('favorites')}
-            className={`h-8 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 tabular-nums ${
+            className={`h-8 px-4 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
               subTab === 'favorites' ? 'bg-white text-[#07080b]' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -58,7 +57,7 @@ export function LibraryScreen({
           <button
             type="button"
             onClick={() => onSubTabChange('history')}
-            className={`h-8 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 tabular-nums ${
+            className={`h-8 px-4 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
               subTab === 'history' ? 'bg-white text-[#07080b]' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -90,23 +89,23 @@ export function LibraryScreen({
           {history.map((h) => (
             <div
               key={`${h.provider}:${h.subject_id}:${h.season}:${h.episode}`}
-              className="rounded-2xl bg-[#101219] border border-white/[0.08] p-3 flex items-center gap-3"
+              className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-[var(--pc-border-strong)] transition-colors duration-150 p-3 flex items-center gap-3"
             >
               <button
                 type="button"
                 onClick={() => onResumeHistory(h)}
-                className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
-                <div className="w-12 aspect-2/3 rounded-xl overflow-hidden shrink-0 border border-white/10">
+                <div className="w-12 aspect-2/3 rounded-xl overflow-hidden shrink-0 border border-[var(--pc-border)]">
                   <PosterArt title={h.title} posterUrl={h.cover_url} showOverlayText={false} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-white truncate">{h.title}</p>
-                  <p className="text-xs text-zinc-400 truncate mt-0.5">
+                  <p className="text-xs text-zinc-400 truncate mt-0.5 tabular-nums">
                     {h.season > 0 && h.episode > 0 ? `S${h.season} E${h.episode} · ` : ''}
                     {h.formatted_progress}
                   </p>
-                  <div className="mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
+                  <div className="mt-2 h-[3px] rounded-full bg-white/15 overflow-hidden">
                     <div
                       className="h-full bg-white rounded-full"
                       style={{ width: `${Math.min(100, Math.max(4, h.percent))}%` }}
@@ -118,7 +117,8 @@ export function LibraryScreen({
                 type="button"
                 onClick={() => onRemoveHistory(h)}
                 title="Remove from history"
-                className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] flex items-center justify-center text-zinc-400 hover:text-rose-300 shrink-0"
+                aria-label={`Remove ${h.title} from history`}
+                className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] flex items-center justify-center text-zinc-400 hover:text-rose-300 shrink-0 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -150,7 +150,7 @@ export function DownloadsScreen({
   onDeleteLocal: (path: string) => void
 }) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
       <div className="min-h-[42px] flex items-center">
         <h1 className="text-2xl font-bold tracking-tight text-white">Downloads</h1>
       </div>
@@ -165,28 +165,17 @@ export function DownloadsScreen({
                 Active queue
               </h2>
               {downloads.map((d) => {
-                const active = isActiveDownloadStatus(d.status)
-                const failed = d.status.trim().toLowerCase().startsWith('failed')
-                const completed = d.status.trim().toLowerCase() === 'completed'
-                const statusText = failed ? plainDownloadReason(d.status) : d.status
+                const active = d.status === 'downloading' || d.status === 'queued'
                 return (
                   <div
                     key={d.id}
-                    className="rounded-2xl bg-[#101219] border border-white/[0.08] p-4 space-y-2.5"
+                    className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-white truncate">{d.title}</p>
-                        {d.subtitle && (
-                          <p className="text-[11px] text-zinc-500 truncate">{d.subtitle}</p>
-                        )}
-                        <p
-                          className={`text-xs truncate mt-0.5 ${
-                            failed ? 'text-rose-300' : 'text-zinc-400'
-                          }`}
-                        >
-                          {statusText}
-                          {!failed ? ` · ${d.percent.toFixed(0)}%` : ''}
+                        <p className="text-xs text-zinc-400 truncate mt-0.5 tabular-nums">
+                          {d.status} · {d.percent.toFixed(0)}%
                           {active && d.bytes_per_second > 0 ? ` · ${formatSpeed(d.bytes_per_second)}` : ''}
                         </p>
                       </div>
@@ -196,36 +185,36 @@ export function DownloadsScreen({
                             type="button"
                             onClick={() => onPause(d.id)}
                             title="Pause download"
-                            aria-label="Pause download"
-                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-zinc-200 transition-colors"
+                            aria-label={`Pause ${d.title}`}
+                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                           >
                             <Pause className="w-3.5 h-3.5" />
                           </button>
-                        ) : !completed ? (
+                        ) : (
                           <button
                             type="button"
                             onClick={() => onRetry(d.id)}
-                            title={failed ? 'Retry download' : 'Resume download'}
-                            aria-label={failed ? 'Retry download' : 'Resume download'}
-                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-zinc-200 transition-colors"
+                            title="Retry download"
+                            aria-label={`Retry ${d.title}`}
+                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                           >
                             <RotateCw className="w-3.5 h-3.5" />
                           </button>
-                        ) : null}
+                        )}
                         <button
                           type="button"
                           onClick={() => onDelete(d.id)}
-                          title="Delete download"
-                          aria-label="Delete download"
-                          className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-zinc-400 hover:text-rose-300 transition-colors"
+                          title="Remove download"
+                          aria-label={`Remove ${d.title}`}
+                          className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-400 hover:text-rose-300 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
-                    <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-[3px] rounded-full bg-white/15 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${failed ? 'bg-rose-400' : 'bg-white'}`}
+                        className="h-full bg-white rounded-full"
                         style={{ width: `${Math.min(100, Math.max(2, d.percent))}%` }}
                       />
                     </div>
@@ -243,19 +232,19 @@ export function DownloadsScreen({
               {localFiles.map((f) => (
                 <div
                   key={f.path}
-                  className="rounded-2xl bg-[#101219] border border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
+                  className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-[var(--pc-border-strong)] transition-colors duration-150 p-3.5 flex items-center justify-between gap-3"
                 >
                   <button
                     type="button"
                     onClick={() => onPlayLocal(f)}
-                    className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                    className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <span className="w-9 h-9 rounded-full bg-white text-[#07080b] flex items-center justify-center shrink-0">
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </span>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-white truncate">{f.title}</p>
-                      <p className="text-xs text-zinc-400 truncate">
+                      <p className="text-xs text-zinc-400 truncate tabular-nums">
                         {formatBytes(f.size_bytes)} · {f.category}
                       </p>
                     </div>
@@ -265,7 +254,8 @@ export function DownloadsScreen({
                       type="button"
                       onClick={() => onOpenFolder(f.path)}
                       title="Show in folder"
-                      className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-300"
+                      aria-label={`Show ${f.title} in folder`}
+                      className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-300 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
                       <FolderOpen className="w-3.5 h-3.5" />
                     </button>
@@ -273,7 +263,8 @@ export function DownloadsScreen({
                       type="button"
                       onClick={() => onDeleteLocal(f.path)}
                       title="Delete file"
-                      className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-400 hover:text-rose-300"
+                      aria-label={`Delete ${f.title}`}
+                      className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-400 hover:text-rose-300 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

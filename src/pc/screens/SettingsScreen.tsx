@@ -11,7 +11,7 @@ import { providerLabel } from '../types'
 const PROVIDERS = ['moviebox', 'fourkhdhub', 'dramachi', 'addons']
 const QUALITIES = ['auto', '480p', '720p', '1080p']
 const PLAYERS = [
-  { id: 'builtin', label: 'Inbuilt web player (recommended)' },
+  { id: 'builtin', label: 'Inbuilt mpv (recommended)' },
   { id: 'mpv', label: 'External mpv' },
   { id: 'vlc', label: 'VLC' },
 ]
@@ -42,7 +42,7 @@ export function SettingsScreen({
   const [confirmClear, setConfirmClear] = useState(false)
 
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
       <div className="min-h-[42px] flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight text-white">Settings</h1>
         <span className="text-xs text-zinc-400">Playora PC · v1.2.0</span>
@@ -55,7 +55,7 @@ export function SettingsScreen({
             <div>
               <h2 className="text-sm font-semibold text-white">PC Video Player</h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Pure in-app web player (HTML5 · hls.js · dash.js · FFmpeg remux) with optional external mpv/VLC
+                Unified hardware-accelerated mpv player (Linux GLArea overlay · Windows d3d11va IPC)
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

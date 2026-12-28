@@ -113,12 +113,12 @@ export function HomeScreen({
   const animeRow = useMemo(() => anime.slice(0, 12), [anime])
 
   return (
-    <div className="min-h-full bg-[#07080b] pb-14">
-      {/* Full-bleed Hotstar / Apple TV+ Hero Stage */}
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pb-14">
+      {/* Color-Blocked Hero Stage (cleanly beside reserved sidebar) */}
       <section
         onMouseEnter={() => setHeroHovered(true)}
         onMouseLeave={() => setHeroHovered(false)}
-        className="relative w-full h-[64vh] min-h-[420px] max-h-[640px] overflow-hidden bg-[#0a0c12]"
+        className="relative w-full h-[62vh] min-h-[420px] max-h-[640px] overflow-hidden bg-[var(--pc-stage)] border-b border-[var(--pc-border)]"
       >
         {/* Ambient blurred full-bleed color wash from active poster */}
         {hero?.poster_url && (
@@ -129,7 +129,7 @@ export function HomeScreen({
             aria-hidden="true"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-center scale-115 blur-3xl opacity-55 transition-opacity duration-700"
+            className="absolute inset-0 w-full h-full object-cover object-center scale-115 blur-3xl opacity-50 transition-opacity duration-500"
           />
         )}
 
@@ -139,9 +139,9 @@ export function HomeScreen({
             className="absolute inset-y-0 right-0 w-[72%] lg:w-[62%] pointer-events-none"
             style={{
               WebkitMaskImage:
-                'linear-gradient(to left, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
+                'linear-gradient(to left, rgba(0,0,0,1) 50%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
               maskImage:
-                'linear-gradient(to left, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
+                'linear-gradient(to left, rgba(0,0,0,1) 50%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
             }}
           >
             <img
@@ -150,28 +150,28 @@ export function HomeScreen({
               alt={hero.title}
               decoding="async"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-[50%_18%] transition-opacity duration-700"
+              className="w-full h-full object-cover object-[50%_18%] transition-opacity duration-500"
             />
           </div>
         )}
 
-        {/* Multi-stop cinema vignettes */}
+        {/* Multi-stop cinema scrims for editorial contrast */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: `linear-gradient(90deg, #07080b 0%, rgba(7,8,11,0.88) 32%, rgba(7,8,11,0.38) 58%, rgba(${heroTint}, 0.08) 100%)`,
+            background: `linear-gradient(90deg, #07080b 0%, rgba(7,8,11,0.9) 32%, rgba(7,8,11,0.36) 58%, rgba(${heroTint}, 0.08) 100%)`,
           }}
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,8,11,0.45) 0%, rgba(7,8,11,0) 28%, rgba(7,8,11,0.52) 76%, #07080b 100%)',
+              'linear-gradient(180deg, rgba(7,8,11,0.35) 0%, rgba(7,8,11,0) 28%, rgba(7,8,11,0.55) 78%, #07080b 100%)',
           }}
         />
 
-        {/* Hero Typography & Actions (cleared of 72px slim left rail) */}
-        <div className="absolute left-[88px] right-8 bottom-12 flex items-end justify-between gap-6">
+        {/* Hero Typography & Actions */}
+        <div className="absolute inset-x-6 lg:inset-x-8 bottom-12 flex items-end justify-between gap-6">
           <div className="max-w-xl space-y-3.5">
             {hero && heroClean ? (
               <>
@@ -182,7 +182,7 @@ export function HomeScreen({
                   {hero.year && (
                     <>
                       <span className="text-zinc-500">·</span>
-                      <span>{hero.year}</span>
+                      <span className="tabular-nums">{hero.year}</span>
                     </>
                   )}
                   {heroClean.tags.slice(0, 2).map((tag) => (
@@ -194,7 +194,7 @@ export function HomeScreen({
                     </span>
                   ))}
                 </div>
-                <h1 className="text-4xl lg:text-6xl font-bold tracking-tight text-white leading-[1.02] line-clamp-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]">
+                <h1 className="text-[clamp(2.25rem,4.5vw,3.75rem)] font-bold tracking-tight text-white leading-[1.03] line-clamp-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)]">
                   {heroClean.title}
                 </h1>
                 <div className="flex items-center gap-3 pt-2">
@@ -209,7 +209,7 @@ export function HomeScreen({
                   <button
                     type="button"
                     onClick={() => onToggleHeroSave(hero)}
-                    className="h-12 px-5 rounded-xl bg-[#10131b]/88 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-white text-sm font-medium flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="h-12 px-5 rounded-xl bg-[#10131b]/90 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-white text-sm font-medium flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     title={isHeroSaved ? 'Remove from Library' : 'Add to Library'}
                   >
                     {isHeroSaved ? (
@@ -232,10 +232,15 @@ export function HomeScreen({
                 <div className="h-12 w-40 rounded-xl bg-white/10" />
               </div>
             ) : (
-              <div className="space-y-1.5">
-                <h1 className="text-3xl font-bold text-white">Playora PC</h1>
-                <p className="text-sm text-zinc-400">
-                  Press Ctrl+K to search or open Browse to load titles.
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">
+                  Desktop Media Library
+                </p>
+                <h1 className="text-[clamp(2rem,3.6vw,3rem)] font-bold tracking-tight text-white leading-[1.06]">
+                  Playora PC
+                </h1>
+                <p className="text-sm text-zinc-400 max-w-md">
+                  Press <kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] border border-[var(--pc-border)] font-mono text-xs text-zinc-200">Ctrl+K</kbd> to search or open Browse to load titles.
                 </p>
               </div>
             )}
@@ -278,7 +283,7 @@ export function HomeScreen({
         </div>
       </section>
 
-      <div className="pl-[88px] pr-8 space-y-9 -mt-4 relative z-10">
+      <div className="px-6 lg:px-8 space-y-9 mt-6 relative z-10">
         {/* Continue Watching 16:9 Rail (deduplicated) */}
         {dedupedHistory.length > 0 && (
           <section className="space-y-3.5">
@@ -294,11 +299,11 @@ export function HomeScreen({
                     key={`${h.provider}:${h.subject_id}:${h.season}:${h.episode}`}
                     type="button"
                     onClick={() => onResumeHistory(h)}
-                    className="group relative aspect-video rounded-2xl overflow-hidden bg-[#12141b] border border-white/[0.08] hover:border-white/30 text-left transition-all duration-200 hover:-translate-y-0.5"
+                    className="group relative aspect-video rounded-2xl overflow-hidden bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-white/30 text-left transition-[transform,border-color] duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <PosterArt title={h.title} posterUrl={h.cover_url} showOverlayText={false} />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/30 to-transparent" />
-                    <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#0b0d13]/85 border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                    <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#0b0d13]/88 border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150">
                       <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
                     </div>
                     <div className="absolute inset-x-3.5 bottom-4">
@@ -308,7 +313,7 @@ export function HomeScreen({
                         {h.formatted_progress}
                       </p>
                     </div>
-                    <div className="absolute inset-x-3.5 bottom-2 h-1 rounded-full bg-white/20 overflow-hidden">
+                    <div className="absolute inset-x-3.5 bottom-2 h-[3px] rounded-full bg-white/20 overflow-hidden">
                       <div
                         className="h-full bg-white rounded-full"
                         style={{ width: `${Math.min(100, Math.max(4, h.percent))}%` }}

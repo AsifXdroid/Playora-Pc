@@ -40,7 +40,7 @@ export function BrowseScreen({
   onCancelPrefetch,
 }: BrowseScreenProps) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
       <div className="min-h-[42px] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-white">Browse</h1>
