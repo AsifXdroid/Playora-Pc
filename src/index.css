@@ -3,9 +3,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* No Inter: it is the default AI-UI tell. System grotesque for UI,
+     a cinema-poster serif only for hero/detail titles. */
   --font-sans:
-    Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
-  --font-mono: JetBrains Mono, Fira Code, monospace;
+    'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
+    BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  --font-display: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
 }
 
 /*
@@ -873,12 +877,19 @@ html.mpv-active #root {
    ============================================================================ */
 :root {
   /* Surface & color-blocking tokens */
-  --pc-canvas: #07080b;
-  --pc-rail: #0a0c12;
-  --pc-stage: #0b0d14;
-  --pc-surface: #0e1016;
-  --pc-surface-raised: #141720;
-  --pc-surface-hover: #1b1f2b;
+  /* Cinema after dark: warm near-black, poster art carries the colour,
+     one red accent spent sparingly (brand, progress, active tick).
+     White stays for selection/success; green stays out. */
+  --pc-canvas: #0a0908;
+  --pc-rail: #0d0b0a;
+  --pc-stage: #100d0c;
+  --pc-surface: #141110;
+  --pc-surface-raised: #1b1715;
+  --pc-surface-hover: #241e1b;
+  --pc-accent: #e63329;
+  --pc-accent-soft: rgba(230, 51, 41, 0.14);
+  --pc-ink: #f5f1ec;
+  --pc-ink-dim: #a89f97;
   --pc-border: rgba(255, 255, 255, 0.08);
   --pc-border-strong: rgba(255, 255, 255, 0.16);
 
@@ -1185,3 +1196,58 @@ html.mpv-active #root {
   }
 }
 
+
+/* ── Premium pass (Hallmark / Unslop / Hairline, see docs/design-premium.md) ── */
+
+/* Display titles: poster serif, tight, never shouty */
+.pc-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Section heading: sentence case, one red tick, no uppercase eyebrow */
+.pc-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.pc-section-title::before {
+  content: '';
+  width: 3px;
+  height: 1em;
+  border-radius: 9999px;
+  background: var(--pc-accent);
+  flex-shrink: 0;
+}
+
+/* Page heading */
+.pc-page-title {
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+/* Toast: top banner, fake glass, never eats a click */
+.t-toast { pointer-events: none !important; }
+
+/* Hairline empty-state figure: leans toward cursor, hit area fixed */
+.hairline-art {
+  transform: translate(var(--hl-x, 0px), var(--hl-y, 0px));
+  transition: transform 0.35s var(--ease-smooth-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hairline-art { transform: none; transition: none; }
+}
+[data-perf='low'] .hairline-art { transform: none; transition: none; }
+
+/* Keyboard focus is visible everywhere, in white (selection colour) */
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline-offset: 2px;
+}

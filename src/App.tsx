@@ -1138,7 +1138,7 @@ export default function App() {
         role="status"
         aria-live="polite"
         aria-hidden={!toastOpen}
-        className={`t-toast ${toastOpen ? 'is-open' : ''} fixed top-5 right-6 z-50 px-4 py-2 rounded-full bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white shadow-2xl`}
+        className={`t-toast ${toastOpen ? 'is-open' : ''} pointer-events-none fixed left-1/2 top-5 z-50 -translate-x-1/2 px-4 py-2.5 rounded-lg bg-[#1b1715]/95 border border-[var(--pc-border-strong)] border-l-[3px] border-l-[var(--pc-accent)] text-[13px] font-medium text-white shadow-[0_18px_44px_rgba(0,0,0,0.55)]`}
       >
         {toast ?? ''}
       </div>
