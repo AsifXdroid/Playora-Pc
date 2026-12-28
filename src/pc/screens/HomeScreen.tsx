@@ -129,7 +129,7 @@ export function HomeScreen({
             aria-hidden="true"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-center scale-115 blur-3xl opacity-50 transition-opacity duration-500"
+            className="absolute inset-0 w-full h-full object-cover object-center scale-110 opacity-25 transition-opacity duration-500"
           />
         )}
 
@@ -159,14 +159,14 @@ export function HomeScreen({
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: `linear-gradient(90deg, #07080b 0%, rgba(7,8,11,0.9) 32%, rgba(7,8,11,0.36) 58%, rgba(${heroTint}, 0.08) 100%)`,
+            background: `linear-gradient(90deg, #0a0908 0%, rgba(7,8,11,0.9) 32%, rgba(7,8,11,0.36) 58%, rgba(${heroTint}, 0.08) 100%)`,
           }}
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,8,11,0.35) 0%, rgba(7,8,11,0) 28%, rgba(7,8,11,0.55) 78%, #07080b 100%)',
+              'linear-gradient(180deg, rgba(7,8,11,0.35) 0%, rgba(7,8,11,0) 28%, rgba(7,8,11,0.55) 78%, #0a0908 100%)',
           }}
         />
 
@@ -175,8 +175,8 @@ export function HomeScreen({
           <div className="max-w-xl space-y-3.5">
             {hero && heroClean ? (
               <>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300/90">
-                  <span>Featured</span>
+                <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-zinc-300/90">
+                  <span className="flex items-center gap-2"><span className="h-[3px] w-6 rounded-full bg-[var(--pc-accent)]" />Featured</span>
                   <span className="text-zinc-500">·</span>
                   <span>{hero.media_type}</span>
                   {hero.year && (
@@ -188,28 +188,28 @@ export function HomeScreen({
                   {heroClean.tags.slice(0, 2).map((tag) => (
                     <span
                       key={tag}
-                      className="px-2 py-0.5 rounded bg-white/12 text-[10px] tracking-[0.08em] text-zinc-100"
+                      className="px-2 py-0.5 rounded bg-white/12 text-[11px] text-zinc-100"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
-                <h1 className="text-[clamp(2.25rem,4.5vw,3.75rem)] font-bold tracking-tight text-white leading-[1.03] line-clamp-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)]">
+                <h1 className="pc-display text-[clamp(2.4rem,4.8vw,4rem)] text-white leading-[1.02] line-clamp-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)]">
                   {heroClean.title}
                 </h1>
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => onOpenItem(hero)}
-                    className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-[background-color,transform] duration-150 shadow-[0_10px_30px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                    className="h-12 px-8 rounded-lg bg-white text-[#0a0908] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-[background-color,transform] duration-150 shadow-[0_10px_30px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                   >
                     <Play className="w-4 h-4 fill-current" />
-                    Watch Now
+                    Open title
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleHeroSave(hero)}
-                    className="h-12 px-5 rounded-xl bg-[#10131b]/90 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-white text-sm font-medium flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="h-12 px-5 rounded-lg bg-[#171210]/90 hover:bg-[#241c19] border border-[var(--pc-border-strong)] text-white text-sm font-medium flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     title={isHeroSaved ? 'Remove from Library' : 'Add to Library'}
                   >
                     {isHeroSaved ? (
@@ -220,7 +220,7 @@ export function HomeScreen({
                     ) : (
                       <>
                         <Plus className="w-4 h-4" />
-                        Watchlist
+                        Save
                       </>
                     )}
                   </button>
@@ -233,10 +233,8 @@ export function HomeScreen({
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">
-                  Desktop Media Library
-                </p>
-                <h1 className="text-[clamp(2rem,3.6vw,3rem)] font-bold tracking-tight text-white leading-[1.06]">
+                <p className="flex items-center gap-2 text-[12px] font-medium text-zinc-400"><span className="h-[3px] w-6 rounded-full bg-[var(--pc-accent)]" />Your cinema, on this PC</p>
+                <h1 className="pc-display text-[clamp(2.2rem,3.8vw,3.25rem)] text-white leading-[1.04]">
                   Playora PC
                 </h1>
                 <p className="text-sm text-zinc-400 max-w-md">
@@ -283,12 +281,12 @@ export function HomeScreen({
         </div>
       </section>
 
-      <div className="px-6 lg:px-8 space-y-9 mt-6 relative z-10">
+      <div className="px-6 lg:px-10 space-y-10 mt-7 relative z-10">
         {/* Continue Watching 16:9 Rail (deduplicated) */}
         {dedupedHistory.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-lg font-semibold text-white tracking-tight flex items-center gap-1.5">
-              Continue Watching
+            <h2 className="pc-section-title">
+              Continue watching
               <ChevronRight className="w-4 h-4 text-zinc-500" />
             </h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -299,7 +297,7 @@ export function HomeScreen({
                     key={`${h.provider}:${h.subject_id}:${h.season}:${h.episode}`}
                     type="button"
                     onClick={() => onResumeHistory(h)}
-                    className="group relative aspect-video rounded-2xl overflow-hidden bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-white/30 text-left transition-[transform,border-color] duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="group relative aspect-video rounded-xl overflow-hidden bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-white/30 text-left transition-[transform,border-color] duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <PosterArt title={h.title} posterUrl={h.cover_url} showOverlayText={false} />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/30 to-transparent" />
@@ -315,7 +313,7 @@ export function HomeScreen({
                     </div>
                     <div className="absolute inset-x-3.5 bottom-2 h-[3px] rounded-full bg-white/20 overflow-hidden">
                       <div
-                        className="h-full bg-white rounded-full"
+                        className="h-full bg-[var(--pc-accent)] rounded-full"
                         style={{ width: `${Math.min(100, Math.max(4, h.percent))}%` }}
                       />
                     </div>
@@ -329,7 +327,7 @@ export function HomeScreen({
         {/* Trending Grid */}
         {trending.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-lg font-semibold text-white tracking-tight">Trending Now</h2>
+            <h2 className="pc-section-title">Trending now</h2>
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {trending.map((item) => (
                 <PcPosterCard
@@ -347,7 +345,7 @@ export function HomeScreen({
         {/* Movies Row (matching v1.2.0 classifications) */}
         {moviesRow.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-lg font-semibold text-white tracking-tight">Movies</h2>
+            <h2 className="pc-section-title">Movies</h2>
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {moviesRow.map((item) => (
                 <PcPosterCard
@@ -365,7 +363,7 @@ export function HomeScreen({
         {/* Series Row (matching v1.2.0 classifications) */}
         {seriesRow.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-lg font-semibold text-white tracking-tight">Series</h2>
+            <h2 className="pc-section-title">Series</h2>
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {seriesRow.map((item) => (
                 <PcPosterCard
@@ -383,7 +381,7 @@ export function HomeScreen({
         {/* Anime Row (matching v1.2.0 classifications) */}
         {animeRow.length > 0 && (
           <section className="space-y-3.5">
-            <h2 className="text-lg font-semibold text-white tracking-tight">Anime</h2>
+            <h2 className="pc-section-title">Anime</h2>
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {animeRow.map((item) => (
                 <PcPosterCard

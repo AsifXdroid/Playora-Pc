@@ -10,6 +10,7 @@ import {
   type UiHistoryItem,
 } from '../../api/moviebox'
 import { PosterArt } from '../../components/PosterArt'
+import { HairlineEmpty } from '../components/HairlineEmpty'
 import { PcPosterCard } from '../components/PcPosterCard'
 import { formatSpeed, type LibrarySubTab } from '../types'
 
@@ -42,15 +43,15 @@ export function LibraryScreen({
   onRemoveHistory: (h: UiHistoryItem) => void
 }) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
       <div className="min-h-[42px] flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-white">Library</h1>
+        <h1 className="pc-page-title">Library</h1>
         <div className="bg-[var(--pc-surface)] border border-[var(--pc-border)] p-1 rounded-full flex items-center gap-1">
           <button
             type="button"
             onClick={() => onSubTabChange('favorites')}
             className={`h-8 px-4 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-              subTab === 'favorites' ? 'bg-white text-[#07080b]' : 'text-zinc-400 hover:text-white'
+              subTab === 'favorites' ? 'bg-white text-[#0a0908]' : 'text-zinc-400 hover:text-white'
             }`}
           >
             Saved ({favorites.length})
@@ -59,7 +60,7 @@ export function LibraryScreen({
             type="button"
             onClick={() => onSubTabChange('history')}
             className={`h-8 px-4 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-              subTab === 'history' ? 'bg-white text-[#07080b]' : 'text-zinc-400 hover:text-white'
+              subTab === 'history' ? 'bg-white text-[#0a0908]' : 'text-zinc-400 hover:text-white'
             }`}
           >
             History ({history.length})
@@ -69,9 +70,10 @@ export function LibraryScreen({
 
       {subTab === 'favorites' ? (
         favorites.length === 0 ? (
-          <p className="py-24 text-center text-sm text-zinc-500">
-            Nothing saved yet. Click + on any title to add it here.
-          </p>
+          <HairlineEmpty
+            title="Nothing saved yet"
+            body="Tap Save on any title and it will wait for you here."
+          />
         ) : (
           <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {favorites.map((f) => (
@@ -84,13 +86,13 @@ export function LibraryScreen({
           </div>
         )
       ) : history.length === 0 ? (
-        <p className="py-24 text-center text-sm text-zinc-500">No watch history yet.</p>
+        <HairlineEmpty title="No watch history yet" body="Titles you start will appear here with your place kept." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {history.map((h) => (
             <div
               key={`${h.provider}:${h.subject_id}:${h.season}:${h.episode}`}
-              className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-[var(--pc-border-strong)] transition-colors duration-150 p-3 flex items-center gap-3"
+              className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-[var(--pc-border-strong)] transition-colors duration-150 p-3 flex items-center gap-3"
             >
               <button
                 type="button"
@@ -108,7 +110,7 @@ export function LibraryScreen({
                   </p>
                   <div className="mt-2 h-[3px] rounded-full bg-white/15 overflow-hidden">
                     <div
-                      className="h-full bg-white rounded-full"
+                      className="h-full bg-[var(--pc-accent)] rounded-full"
                       style={{ width: `${Math.min(100, Math.max(4, h.percent))}%` }}
                     />
                   </div>
@@ -151,26 +153,24 @@ export function DownloadsScreen({
   onDeleteLocal: (path: string) => void
 }) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
       <div className="min-h-[42px] flex items-center">
-        <h1 className="text-2xl font-bold tracking-tight text-white">Downloads</h1>
+        <h1 className="pc-page-title">Downloads</h1>
       </div>
 
       {downloads.length === 0 && localFiles.length === 0 ? (
-        <p className="py-24 text-center text-sm text-zinc-500">No downloads yet.</p>
+        <HairlineEmpty title="No downloads yet" body="Open a title, choose Download, and pick the quality first — nothing starts without your say." />
       ) : (
         <div className="space-y-6 max-w-4xl">
           {downloads.length > 0 && (
             <section className="space-y-2.5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                Active queue
-              </h2>
+              <h2 className="pc-section-title">In progress</h2>
               {downloads.map((d) => {
                 const active = d.status === 'downloading' || d.status === 'queued'
                 return (
                   <div
                     key={d.id}
-                    className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-4 space-y-2.5"
+                    className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -222,7 +222,7 @@ export function DownloadsScreen({
                       aria-valuenow={Math.round(Math.min(100, Math.max(0, d.percent)))}
                     >
                       <div
-                        className="t-progress-fill bg-white"
+                        className="t-progress-fill bg-[var(--pc-accent)]"
                         style={
                           {
                             '--value': Math.min(1, Math.max(0.02, d.percent / 100)),
@@ -238,20 +238,18 @@ export function DownloadsScreen({
 
           {localFiles.length > 0 && (
             <section className="space-y-2.5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                On this PC
-              </h2>
+              <h2 className="pc-section-title">On this PC</h2>
               {localFiles.map((f) => (
                 <div
                   key={f.path}
-                  className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-[var(--pc-border-strong)] transition-colors duration-150 p-3.5 flex items-center justify-between gap-3"
+                  className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-[var(--pc-border-strong)] transition-colors duration-150 p-3.5 flex items-center justify-between gap-3"
                 >
                   <button
                     type="button"
                     onClick={() => onPlayLocal(f)}
                     className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
-                    <span className="w-9 h-9 rounded-full bg-white text-[#07080b] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-full bg-[var(--pc-accent)] text-white flex items-center justify-center shrink-0">
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </span>
                     <div className="min-w-0">

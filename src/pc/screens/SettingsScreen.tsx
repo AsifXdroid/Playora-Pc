@@ -42,20 +42,20 @@ export function SettingsScreen({
   const [confirmClear, setConfirmClear] = useState(false)
 
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
       <div className="min-h-[42px] flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-white">Settings</h1>
+        <h1 className="pc-page-title">Settings</h1>
         <span className="text-xs text-zinc-400">Playora PC · v1.2.0</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {/* Player Engine */}
         {settings && (
-          <section className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-4">
+          <section className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-4">
             <div>
-              <h2 className="text-sm font-semibold text-white">PC Video Player</h2>
+              <h2 className="text-[15px] font-semibold text-white">Video player</h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Unified hardware-accelerated mpv player (Linux GLArea overlay · Windows d3d11va IPC)
+                Choose where video plays. If the inbuilt player misbehaves on this PC, external mpv or VLC is one tap away.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -66,7 +66,7 @@ export function SettingsScreen({
                   onClick={() => onSaveSettings(p.id, settings.active_provider, settings.auto_switch)}
                   className={`h-9 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                     settings.default_player === p.id
-                      ? 'bg-white text-[#07080b]'
+                      ? 'bg-white text-[#0a0908]'
                       : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.11] hover:text-white'
                   }`}
                 >
@@ -85,10 +85,10 @@ export function SettingsScreen({
 
         {/* Playback Prefs */}
         {playerPrefs && (
-          <section className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-4">
+          <section className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-4">
             <div>
-              <h2 className="text-sm font-semibold text-white">Playback</h2>
-              <p className="text-xs text-zinc-400 mt-0.5">Default quality and continuous viewing</p>
+              <h2 className="text-[15px] font-semibold text-white">Playback</h2>
+              <p className="text-xs text-zinc-400 mt-0.5">Default quality, next episode, and subtitles</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {QUALITIES.map((q) => (
@@ -96,9 +96,9 @@ export function SettingsScreen({
                   key={q}
                   type="button"
                   onClick={() => onSavePlayerPrefs({ ...playerPrefs, quality: q })}
-                  className={`h-8 px-3.5 rounded-full text-xs font-medium uppercase transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                  className={`h-8 px-3.5 rounded-full text-xs font-medium capitalize transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                     playerPrefs.quality === q
-                      ? 'bg-white text-[#07080b]'
+                      ? 'bg-white text-[#0a0908]'
                       : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.11] hover:text-white'
                   }`}
                 >
@@ -112,7 +112,7 @@ export function SettingsScreen({
                   type="checkbox"
                   checked={playerPrefs.auto_next}
                   onChange={(e) => onSavePlayerPrefs({ ...playerPrefs, auto_next: e.target.checked })}
-                  className="w-4 h-4 accent-white"
+                  className="w-4 h-4 accent-[#e63329]"
                 />
                 Auto-play next episode
               </label>
@@ -123,7 +123,7 @@ export function SettingsScreen({
                   onChange={(e) =>
                     onSavePlayerPrefs({ ...playerPrefs, captions_enabled: e.target.checked })
                   }
-                  className="w-4 h-4 accent-white"
+                  className="w-4 h-4 accent-[#e63329]"
                 />
                 Subtitles enabled
               </label>
@@ -134,16 +134,16 @@ export function SettingsScreen({
 
       {/* Sources & Addons */}
       {settings && (
-        <section className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-4">
+        <section className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-white">Sources & Addons</h2>
-              <p className="text-xs text-zinc-400">Primary provider, auto-switch & Torrentio</p>
+              <h2 className="text-[15px] font-semibold text-white">Sources</h2>
+              <p className="text-xs text-zinc-400">Main provider first, with a healthy fallback if it fails</p>
             </div>
             <button
               type="button"
               onClick={() => onInstallPreset('torrentio')}
-              className="h-8 px-3.5 rounded-full bg-white hover:bg-zinc-200 text-[#07080b] text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              className="h-8 px-3.5 rounded-full bg-white hover:bg-zinc-200 text-[#0a0908] text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               + Torrentio
             </button>
@@ -157,7 +157,7 @@ export function SettingsScreen({
                 onClick={() => onSaveSettings(settings.default_player, p, settings.auto_switch)}
                 className={`h-8 px-3.5 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   settings.active_provider === p
-                    ? 'bg-white text-[#07080b]'
+                    ? 'bg-white text-[#0a0908]'
                     : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.11] hover:text-white'
                 }`}
               >
@@ -173,7 +173,7 @@ export function SettingsScreen({
               onChange={(e) =>
                 onSaveSettings(settings.default_player, settings.active_provider, e.target.checked)
               }
-              className="w-4 h-4 accent-white"
+              className="w-4 h-4 accent-[#e63329]"
             />
             Auto-switch to healthy fallback sources
           </label>
@@ -202,11 +202,11 @@ export function SettingsScreen({
       )}
 
       {/* Live Source Health */}
-      <section className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-3">
+      <section className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-zinc-400" />
-            <h2 className="text-sm font-semibold text-white">Source Router Health</h2>
+            <h2 className="text-[15px] font-semibold text-white">Source health</h2>
           </div>
           <button
             type="button"
@@ -219,7 +219,7 @@ export function SettingsScreen({
           </button>
         </div>
         {sourceHealth.length === 0 ? (
-          <p className="text-xs text-zinc-500">Click refresh to inspect playora-core router stats.</p>
+          <p className="text-xs text-zinc-500">Refresh to see which sources are answering, and how fast.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {sourceHealth.map((h) => (
@@ -231,7 +231,7 @@ export function SettingsScreen({
                   <span
                     className={`w-2 h-2 rounded-full ${
                       h.state === 'closed'
-                        ? 'bg-emerald-400'
+                        ? 'bg-white'
                         : h.state === 'half_open'
                           ? 'bg-amber-400'
                           : 'bg-rose-400'
@@ -249,11 +249,11 @@ export function SettingsScreen({
       </section>
 
       {/* Storage */}
-      <section className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 flex items-center justify-between gap-4">
+      <section className="rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] p-5 flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-white">Watch History & Storage</h2>
+          <h2 className="text-[15px] font-semibold text-white">History and storage</h2>
           <p className="text-xs text-zinc-400 truncate mt-0.5">
-            {settings?.download_dir ? `Downloads: ${settings.download_dir}` : 'Clear all saved progress'}
+            {settings?.download_dir ? `Downloads: ${settings.download_dir}` : 'Saved progress lives on this PC'}
           </p>
         </div>
         {confirmClear ? (

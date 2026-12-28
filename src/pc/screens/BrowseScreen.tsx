@@ -1,5 +1,6 @@
 import { RotateCw } from 'lucide-react'
 import type { CatalogItem } from '../../api/moviebox'
+import { HairlineEmpty } from '../components/HairlineEmpty'
 import { PcPosterCard } from '../components/PcPosterCard'
 import type { BrowseFilter } from '../types'
 
@@ -40,10 +41,10 @@ export function BrowseScreen({
   onCancelPrefetch,
 }: BrowseScreenProps) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-8 py-6 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
       <div className="min-h-[42px] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Browse</h1>
+          <h1 className="pc-page-title">Browse</h1>
           <span className="text-xs text-zinc-500 tabular-nums">{items.length} titles</span>
         </div>
 
@@ -56,7 +57,7 @@ export function BrowseScreen({
                 onClick={() => onFilterChange(f.id)}
                 className={`h-8 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   filter === f.id
-                    ? 'bg-white text-[#07080b]'
+                    ? 'bg-white text-[#0a0908]'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
@@ -78,7 +79,7 @@ export function BrowseScreen({
       </div>
 
       {notice && items.length === 0 && (
-        <div className="p-4 rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] text-sm text-zinc-400">
+        <div className="p-4 rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] text-sm text-zinc-400">
           {notice}
         </div>
       )}
@@ -86,13 +87,16 @@ export function BrowseScreen({
       {loading && items.length === 0 ? (
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="aspect-2/3 rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)]" />
+            <div key={i} className="relative aspect-2/3 overflow-hidden rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)]"><div className="poster-shimmer absolute inset-0" /></div>
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="py-24 text-center text-sm text-zinc-500">
-          No titles match this filter yet.
-        </div>
+        <HairlineEmpty
+          title="Nothing under this filter yet"
+          body="The catalog may still be loading from your sources. Refresh once, or try All."
+          actionLabel="Refresh catalog"
+          onAction={onRefresh}
+        />
       ) : (
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {items.map((item) => (

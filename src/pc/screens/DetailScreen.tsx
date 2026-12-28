@@ -218,7 +218,7 @@ export function DetailScreen({
   }
 
   return (
-    <div className="relative min-h-full bg-[#07080b] pb-16">
+    <div className="relative min-h-full bg-[#0a0908] pb-16">
       {/* ── Apple TV+ Full-Bleed Cinema Hero Stage ────────────────────────── */}
       <section className="relative w-full min-h-[70vh] lg:min-h-[76vh] flex flex-col justify-between overflow-hidden bg-[#090b10]">
         {/* Ambient blurred zoomed poster filling 100% of widescreen stage */}
@@ -230,7 +230,7 @@ export function DetailScreen({
               aria-hidden="true"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-center scale-115 blur-3xl opacity-60"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-110 opacity-30"
             />
             {/* Sharp hero artwork anchored cleanly on the right & feathered left (Apple TV+ style) */}
             <div
@@ -255,7 +255,7 @@ export function DetailScreen({
           <div
             className="absolute inset-0"
             style={{
-              background: `radial-gradient(ellipse 80% 70% at 75% 30%, rgba(${heroTint}, 0.42) 0%, #07080b 75%)`,
+              background: `radial-gradient(ellipse 80% 70% at 75% 30%, rgba(${heroTint}, 0.42) 0%, #0a0908 75%)`,
             }}
           />
         )}
@@ -271,7 +271,7 @@ export function DetailScreen({
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,8,11,0.48) 0%, rgba(7,8,11,0) 24%, rgba(7,8,11,0.48) 72%, #07080b 100%)',
+              'linear-gradient(180deg, rgba(7,8,11,0.48) 0%, rgba(7,8,11,0) 24%, rgba(7,8,11,0.48) 72%, #0a0908 100%)',
           }}
         />
 
@@ -279,7 +279,7 @@ export function DetailScreen({
         <div
           className="absolute inset-x-0 bottom-0 h-44 pointer-events-none"
           style={{
-            background: `linear-gradient(180deg, transparent 0%, rgba(${heroTint}, 0.08) 50%, #07080b 100%)`,
+            background: `linear-gradient(180deg, transparent 0%, rgba(${heroTint}, 0.08) 50%, #0a0908 100%)`,
           }}
         />
 
@@ -288,10 +288,11 @@ export function DetailScreen({
           <button
             type="button"
             onClick={onBack}
-            className="h-10 px-4 rounded-full bg-[#0b0d13]/88 hover:bg-[#161923] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 w-fit focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            aria-label="Back"
+            title="Back"
+            className="t-press flex h-10 w-10 items-center justify-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] transition-transform duration-150 hover:-translate-x-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-lg"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Back
+            <ArrowLeft className="w-6 h-6" />
           </button>
         </div>
 
@@ -323,7 +324,7 @@ export function DetailScreen({
 
           {/* Commanding Display Title */}
           <div className="space-y-2">
-            <h1 className="text-[clamp(2rem,4vw,3.5rem)] font-bold tracking-tight text-white leading-[1.04] drop-shadow-[0_8px_32px_rgba(0,0,0,0.65)]">
+            <h1 className="pc-display text-[clamp(2.2rem,4.2vw,3.75rem)] text-white leading-[1.03] drop-shadow-[0_8px_32px_rgba(0,0,0,0.65)]">
               {displayTitle}
             </h1>
             {details?.tagline && (
@@ -339,7 +340,7 @@ export function DetailScreen({
               {qualityTags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-0.5 rounded border border-white/20 bg-white/[0.06] text-[10px] font-semibold uppercase tracking-wider text-zinc-200"
+                  className="px-2 py-0.5 rounded border border-white/20 bg-white/[0.06] text-[11px] font-medium text-zinc-200"
                 >
                   {tag}
                 </span>
@@ -367,7 +368,7 @@ export function DetailScreen({
               type="button"
               onClick={() => onPlay(bestRelease, 'builtin')}
               disabled={streamsLoading && !bestRelease}
-              className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:opacity-60 shadow-[0_12px_32px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              className="h-12 px-8 rounded-lg bg-white text-[#0a0908] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:opacity-60 shadow-[0_12px_32px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <Play className="w-4 h-4 fill-current" />
               {streamsLoading && !bestRelease
@@ -383,7 +384,7 @@ export function DetailScreen({
               type="button"
               onClick={() => onPlay(bestRelease, 'mpv')}
               title="Open in external mpv"
-              className="h-12 px-4 rounded-xl bg-[#10131b]/90 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="h-12 px-4 rounded-lg bg-[#171210]/90 hover:bg-[#241c19] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               External mpv
@@ -399,7 +400,7 @@ export function DetailScreen({
                     isSeries ? selectedEpisode : 0,
                   )
                 }
-                className="h-12 px-4 rounded-xl bg-[#10131b]/90 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="h-12 px-4 rounded-lg bg-[#171210]/90 hover:bg-[#241c19] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <Download className="w-3.5 h-3.5" />
                 Download
@@ -409,7 +410,7 @@ export function DetailScreen({
             <button
               type="button"
               onClick={() => sourcesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="h-12 px-4 rounded-xl bg-[#0b0d13]/85 hover:bg-[#161923] border border-[var(--pc-border)] text-xs font-medium text-zinc-200 flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="h-12 px-4 rounded-lg bg-[#14100e]/85 hover:bg-[#201915] border border-[var(--pc-border)] text-xs font-medium text-zinc-200 flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               {streamsLoading ? (
                 <RotateCw className="w-3.5 h-3.5 animate-spin text-zinc-300" />
@@ -460,7 +461,7 @@ export function DetailScreen({
                       onClick={() => onSelectEpisode(s.number, s.episodes[0]?.number ?? 1)}
                       className={`pb-3.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
                         active
-                          ? 'text-white border-white'
+                          ? 'text-white border-[var(--pc-accent)]'
                           : 'text-zinc-500 border-transparent hover:text-zinc-200'
                       }`}
                     >
@@ -488,7 +489,7 @@ export function DetailScreen({
             </div>
 
             {batchMode && (
-              <div className="p-3.5 rounded-2xl bg-white/[0.05] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-white/[0.05] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="text-zinc-400 mr-1">Quality</span>
                   {['480p', '720p', '1080p'].map((q) => (
@@ -498,7 +499,7 @@ export function DetailScreen({
                       onClick={() => setBatchQuality(q)}
                       className={`px-3 py-1 rounded-full transition-colors ${
                         batchQuality === q
-                          ? 'bg-white text-[#07080b] font-semibold'
+                          ? 'bg-white text-[#0a0908] font-semibold'
                           : 'bg-white/[0.08] text-zinc-300 hover:text-white'
                       }`}
                     >
@@ -510,7 +511,7 @@ export function DetailScreen({
                   type="button"
                   disabled={batchBusy || batchSelected.size === 0}
                   onClick={() => void runBatch()}
-                  className="px-5 py-1.5 rounded-full bg-white text-[#07080b] font-semibold disabled:opacity-40"
+                  className="px-5 py-1.5 rounded-full bg-white text-[#0a0908] font-semibold disabled:opacity-40"
                 >
                   {batchBusy ? 'Queueing…' : `Download ${batchSelected.size} selected`}
                 </button>
@@ -530,10 +531,10 @@ export function DetailScreen({
                       if (batchMode) toggleBatchEp(ep.number)
                       else onSelectEpisode(ep.season, ep.number)
                     }}
-                    className="group text-left space-y-2.5 rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="group text-left space-y-2.5 rounded-xl transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <div
-                      className={`relative aspect-video rounded-2xl overflow-hidden bg-[var(--pc-surface)] border transition-colors ${
+                      className={`relative aspect-video rounded-xl overflow-hidden bg-[var(--pc-surface)] border transition-colors ${
                         active && !batchMode
                           ? 'border-white/70 ring-1 ring-white/30'
                           : ticked
@@ -567,7 +568,7 @@ export function DetailScreen({
                         <span
                           className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full border flex items-center justify-center ${
                             ticked
-                              ? 'bg-white border-white text-[#07080b]'
+                              ? 'bg-white border-white text-[#0a0908]'
                               : 'bg-black/45 border-white/40'
                           }`}
                         >
@@ -579,7 +580,7 @@ export function DetailScreen({
                             active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                           }`}
                         >
-                          <span className="w-10 h-10 rounded-full bg-white/90 text-[#07080b] flex items-center justify-center shadow-lg">
+                          <span className="w-10 h-10 rounded-full bg-white/90 text-[#0a0908] flex items-center justify-center shadow-lg">
                             <Play className="w-4 h-4 fill-current ml-0.5" />
                           </span>
                         </span>
@@ -611,7 +612,7 @@ export function DetailScreen({
         <section ref={sourcesRef} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5">
             <div className="flex flex-wrap items-baseline gap-3">
-              <h2 className="text-xl font-semibold text-white tracking-tight">Sources</h2>
+              <h2 className="pc-section-title">Sources</h2>
               <span className="text-xs text-zinc-400">
                 {switchNote
                   ? switchNote
@@ -658,11 +659,11 @@ export function DetailScreen({
           {/* Provider switcher pills */}
           {(alternativesLoading || alternatives.length > 0) && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] uppercase tracking-wider text-zinc-500 mr-1">
+              <span className="text-[12px] text-zinc-500 mr-1">
                 Providers {alternativesLoading ? '· checking…' : ''}
               </span>
               {streams && (
-                <span className="h-8 px-3.5 rounded-full bg-white text-[#07080b] text-xs font-semibold flex items-center">
+                <span className="h-8 px-3.5 rounded-full bg-white text-[#0a0908] text-xs font-semibold flex items-center">
                   {providerLabel(streams.served_by)} ({releases.length})
                 </span>
               )}
@@ -686,7 +687,7 @@ export function DetailScreen({
           )}
 
           {allCleanReleases.length === 0 && !streamsLoading && !alternativesLoading ? (
-            <div className="py-10 text-center text-sm text-zinc-500 border border-dashed border-white/10 rounded-2xl">
+            <div className="py-10 text-center text-sm text-zinc-500 border border-dashed border-white/10 rounded-xl">
               No streams found on this source yet. Try switching providers above or click Refresh.
             </div>
           ) : (
@@ -706,7 +707,7 @@ export function DetailScreen({
         {(details?.description || details?.director || details?.stars || details?.audios) && (
           <section className="pt-8 border-t border-white/[0.08] grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="md:col-span-2 space-y-2">
-              <h3 className="text-sm font-semibold text-white">About</h3>
+              <h3 className="pc-section-title">About</h3>
               <p className="text-sm text-zinc-400 leading-relaxed max-w-3xl">
                 {details?.description || 'No synopsis available for this title.'}
               </p>
@@ -714,19 +715,19 @@ export function DetailScreen({
             <div className="space-y-3 text-xs">
               {details?.director && (
                 <div>
-                  <p className="text-zinc-500 uppercase tracking-wider text-[10px]">Director</p>
+                  <p className="text-zinc-500 text-[12px]">Director</p>
                   <p className="text-zinc-200 mt-0.5">{details.director}</p>
                 </div>
               )}
               {details?.stars && (
                 <div>
-                  <p className="text-zinc-500 uppercase tracking-wider text-[10px]">Cast</p>
+                  <p className="text-zinc-500 text-[12px]">Cast</p>
                   <p className="text-zinc-200 mt-0.5 leading-relaxed">{details.stars}</p>
                 </div>
               )}
               {details?.audios && (
                 <div>
-                  <p className="text-zinc-500 uppercase tracking-wider text-[10px]">Audio</p>
+                  <p className="text-zinc-500 text-[12px]">Audio</p>
                   <p className="text-zinc-200 mt-0.5">{details.audios}</p>
                 </div>
               )}
