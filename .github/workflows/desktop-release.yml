@@ -1,0 +1,363 @@
+name: Desktop Release
+
+on:
+  workflow_call:
+    inputs:
+      tag_name:
+        description: Release tag name
+        required: false
+        type: string
+        default: 'v__VERSION__'
+      upload_as_artifact:
+        description: Upload bundles as workflow artifacts instead of publishing immediately
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag name
+        required: false
+        type: string
+        default: 'v__VERSION__'
+      upload_as_artifact:
+        description: Upload bundles as workflow artifacts instead of publishing immediately
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+            args: ''
+          - platform: windows-latest
+            args: ''
+          # No macOS: release page carries only APK + AppImage + exe.
+          # (macOS was dropped 2026-12-12 — its stage step only copies
+          # AppImage/exe, so the mac job staged nothing and failed the upload.)
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || '' }}
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install npm dependencies
+        run: npm ci
+
+
+      # Phase 1 embedded desktop player: bundle mpv inside the
+      # AppImage/exe (resources/mpv via tauri.linux/windows.conf.json).
+      # Android is untouched — these resources exist only in desktop
+      # platform configs, so the APK does not grow.
+      - name: Stage bundled mpv (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get install -y mpv libmpv1 ffmpeg
+          mpv --version | head -1
+          ffmpeg -version | head -1
+          DEST=src-tauri/resources/mpv
+          mkdir -p "$DEST/lib" "$DEST/licenses"
+          cp -L "$(command -v mpv)" "$DEST/mpv"
+          # Bundle libmpv itself so the in-window libmpv + GLArea player
+          # (mpv_embed.rs) never has to dlopen the host's libmpv against the
+          # AppImage's older Ubuntu 22.04 libraries (which fails with e.g.
+          # "libavutil.so.61: undefined symbol: vaMapBuffer2" on CachyOS/Arch
+          # and forces a crashy fallback to HTML5 WebKitGTK video).
+          for libmpv_path in $(find /usr/lib/x86_64-linux-gnu /usr/lib -maxdepth 2 -name 'libmpv.so*' 2>/dev/null | sort -u); do
+            base=$(basename "$libmpv_path")
+            cp -L "$libmpv_path" "$DEST/lib/$base"
+            echo "bundled libmpv: $base"
+          done
+          # The WebView built-in player falls back to ffmpeg for formats
+          # WebKitGTK cannot decode (remux/transcode), so bundle the
+          # same ffmpeg/ffprobe the host package provides alongside
+          # mpv. The app finds them via bundled_ffmpeg_paths() and
+          # prefers them over any system ffmpeg.
+          cp -L "$(command -v ffmpeg)" "$DEST/ffmpeg"
+          cp -L "$(command -v ffprobe)" "$DEST/ffprobe"
+          # Bundle mpv's libraries except host-conflicting ones (GL,
+          # X11/Wayland, audio, fontconfig, glibc, libstdc++): those must
+          # come from the user's system or ABI errors follow. The app
+          # sets LD_LIBRARY_PATH to this lib dir for the bundled player.
+          # NOTE: patterns are anchored to the exact soname
+          # (e.g. ^libc\.so) — a bare ^libc prefix also matched
+          # libcaca/libcodec2 and ^libm matched libmujs/libmfx, so the
+          # 1.0.2 AppImage shipped an mpv that could not start at all
+          # ("error while loading shared libraries: libcaca.so.0").
+          # libstdc++/libgcc_s are NEVER bundled: the Ubuntu 22.04
+          # copies are older than what host libs on rolling distros
+          # need (GLIBCXX_3.4.32), and the host's is always backwards
+          # compatible. libpcre is bundled (not guaranteed on Arch).
+          EXCLUDE='^(libc\.so|libm\.so|libdl\.so|libpthread\.so|librt\.so|libresolv\.so|ld-linux|libstdc\+\+\.so|libgcc_s\.so|libGL\.so|libEGL\.so|libGLX\.so|libGLdispatch\.so|libOpenGL\.so|libX11\.so|libXext\.so|libXrandr\.so|libXss\.so|libXpresent\.so|libxcb\.so|libxkbcommon\.so|libwayland|libdrm\.so|libgbm\.so|libasound\.so|libpulse\.so|libfontconfig\.so|libfreetype\.so|libharfbuzz\.so|libexpat\.so|libuuid\.so|libsystemd\.so|libz\.so|libffi\.so|libpcre2)'
+          ldd "$DEST/mpv" | awk '/=> \// {print $3}' | while read -r lib; do
+            base=$(basename "$lib")
+            if echo "$base" | grep -Eq "$EXCLUDE"; then
+              echo "host lib (not bundled): $base"
+            else
+              cp -L "$lib" "$DEST/lib/$base"
+            fi
+          done
+          # Transitive deps, to a fixpoint: libs of the bundled
+          # binaries (mpv, ffmpeg, ffprobe) and of bundled libs, then
+          # libs of those, until a pass adds nothing. The old code did
+          # only one extra level, so deeper deps of bundled libs were
+          # silently left to the host.
+          for _pass in 1 2 3 4 5; do
+            before=$(ls "$DEST"/lib | wc -l)
+            for f in "$DEST/mpv" "$DEST/ffmpeg" "$DEST/ffprobe" "$DEST"/lib/*.so*; do
+              [ -f "$f" ] || continue
+              ldd "$f" 2>/dev/null | awk '/=> \// {print $3}'
+            done | sort -u | while read -r lib; do
+              base=$(basename "$lib")
+              if [ ! -e "$DEST/lib/$base" ] && ! echo "$base" | grep -Eq "$EXCLUDE"; then
+                cp -L "$lib" "$DEST/lib/$base" || true
+              fi
+            done
+            after=$(ls "$DEST"/lib | wc -l)
+            [ "$after" = "$before" ] && break
+          done
+          strip "$DEST/mpv" "$DEST/ffmpeg" "$DEST/ffprobe" "$DEST"/lib/*.so* 2>/dev/null || true
+          # Ensure every bundled .so resolves its sibling Ubuntu 22.04 deps
+          # from $DEST/lib first (RPATH=$ORIGIN), keeping libmpv isolated from
+          # both host rolling-distro libs and linuxdeploy's usr/lib dir.
+          for obj in "$DEST"/lib/*.so*; do
+            [ -f "$obj" ] && [ ! -L "$obj" ] || continue
+            patchelf --set-rpath '$ORIGIN' "$obj" 2>/dev/null || true
+          done
+          chmod +x "$DEST/mpv" "$DEST/ffmpeg" "$DEST/ffprobe"
+          cp /usr/share/doc/mpv/copyright "$DEST/licenses/mpv-copyright.txt" || true
+          cp /usr/share/doc/ffmpeg/copyright "$DEST/licenses/ffmpeg-copyright.txt" || true
+          cp /usr/share/doc/libavcodec*/copyright "$DEST/licenses/libavcodec-copyright.txt" 2>/dev/null || true
+          for pkg in libavcodec libavformat libavutil libswscale libswresample libass; do
+            cp /usr/share/doc/${pkg}*/copyright "$DEST/licenses/${pkg}-copyright.txt" 2>/dev/null || true
+          done
+          cat > "$DEST/licenses/SOURCE-OFFER.txt" <<'EOF'
+          The bundled mpv player is free software under the GNU GPL
+          v2 or later (parts LGPL v2.1 or later); bundled FFmpeg
+          libraries and the bundled ffmpeg/ffprobe binaries are under
+          the LGPL v2.1 or later. Corresponding source:
+          https://github.com/mpv-player/mpv and https://ffmpeg.org
+          (Ubuntu source packages for the exact versions in this
+          build are available from https://packages.ubuntu.com).
+          A written offer for the corresponding source is available
+          from the Playora project.
+          EOF
+          du -sh "$DEST"
+          ls "$DEST" "$DEST/lib" | head -50
+
+      # Fail-closed gate: every DT_NEEDED of the staged mpv binary and
+      # of every bundled .so must resolve either inside $DEST/lib or to
+      # an explicitly host-provided lib (the EXCLUDE list above). The
+      # 1.0.2 AppImage passed CI because the runner had mpv's deps
+      # installed, so ldd resolved them from the host — while the
+      # shipped mpv died at startup on clean machines (missing
+      # libcaca/libmujs/libmfx/libcodec2/libpcre). This gate catches
+      # that class of bug before the bundle is ever built.
+      - name: Verify bundled mpv libs resolve (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          DEST=src-tauri/resources/mpv
+          EXCLUDE='^(libc\.so|libm\.so|libdl\.so|libpthread\.so|librt\.so|libresolv\.so|ld-linux|libstdc\+\+\.so|libgcc_s\.so|libGL\.so|libEGL\.so|libGLX\.so|libGLdispatch\.so|libOpenGL\.so|libX11\.so|libXext\.so|libXrandr\.so|libXss\.so|libXpresent\.so|libxcb\.so|libxkbcommon\.so|libwayland|libdrm\.so|libgbm\.so|libasound\.so|libpulse\.so|libfontconfig\.so|libfreetype\.so|libharfbuzz\.so|libexpat\.so|libuuid\.so|libsystemd\.so|libz\.so|libffi\.so|libpcre2)'
+          missing=0
+          for obj in "$DEST/mpv" "$DEST/ffmpeg" "$DEST/ffprobe" "$DEST"/lib/*.so*; do
+            [ -f "$obj" ] || continue
+            for needed in $(readelf -d "$obj" 2>/dev/null | awk '/NEEDED/ {gsub(/[\[\]]/, "", $5); print $5}'); do
+              if [ -e "$DEST/lib/$needed" ]; then continue; fi
+              if echo "$needed" | grep -Eq "$EXCLUDE"; then continue; fi
+              echo "::error::Unresolved bundled-mpv dependency: $needed (needed by $obj) — neither bundled nor host-allowed"
+              missing=1
+            done
+          done
+          # libstdc++/libgcc_s must never be bundled (host's is newer).
+          for banned in libstdc++.so.6 libgcc_s.so.1; do
+            if [ -e "$DEST/lib/$banned" ]; then
+              echo "::error::Must not bundle $banned — it shadows the host's newer libstdc++/libgcc"
+              missing=1
+            fi
+          done
+          # Confirm libmpv itself is bundled and dlopen-able without LD_LIBRARY_PATH.
+          libmpv_file=""
+          for cand in "$DEST/lib/libmpv.so.2" "$DEST/lib/libmpv.so.1"; do
+            if [ -f "$cand" ]; then libmpv_file="$cand"; break; fi
+          done
+          if [ -z "$libmpv_file" ]; then
+            echo "::error::No libmpv.so.2 or libmpv.so.1 found in $DEST/lib"
+            missing=1
+          else
+            env -u LD_LIBRARY_PATH python3 -c "import ctypes, sys; ctypes.CDLL(sys.argv[1]); print('dlopen ok:', sys.argv[1])" "$libmpv_file" || missing=1
+          fi
+          [ "$missing" = 0 ] || exit 1
+          echo "All bundled-mpv dependencies resolve."
+
+      - name: Smoke test bundled mpv (Linux, headless IPC + screenshot)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          python3 scripts/mpv-smoke-test.py \
+            --mpv "$PWD/src-tauri/resources/mpv/mpv" \
+            --ld-library-path "$PWD/src-tauri/resources/mpv/lib" \
+            --workdir /tmp/moviebox-mpv-smoke \
+            --http --screenshot
+
+      - name: Cache bundled mpv/ffmpeg downloads (Windows)
+        if: matrix.platform == 'windows-latest'
+        uses: actions/cache@v4
+        with:
+          path: |
+            mpv.7z
+            ffmpeg.7z
+          # Key carries the pinned builds; bump it whenever the
+          # MPV_URL / FFMPEG_URL pins change. gyan.dev 503s under
+          # load killed desktop #10/#11 — once cached, builds stop
+          # depending on the download hosts at all.
+          key: windows-mpv-afd3864-ffmpeg-9.1-835b9a7
+
+      - name: Stage bundled mpv (Windows, pinned shinchiro build)
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          # Pinned 2026-12-12 from mpv.io-listed shinchiro builds;
+          # digest verified against the GitHub release asset.
+          MPV_URL: https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-x86_64-20261210-git-afd386480c.7z
+          MPV_SHA256: f91b579ecbbf620c7dcd4de100e5a79589fb5ea224e9d2e95c78c792d5eea63a
+          # FFmpeg 9.1 essentials (gyan.dev), fetched 2026-12-13 and
+          # verified against the published .sha256 file. If gyan.dev
+          # updates the release, this hash will (correctly) fail and
+          # must be refreshed from
+          # https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z.sha256
+          FFMPEG_URL: https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z
+          # Mirror of the exact same pinned file (same SHA256) on this
+          # repo's build-deps pre-release. gyan.dev 503s GitHub runner
+          # IPs for hours under load (desktop #10/#11/#12); the mirror
+          # is the fallback so builds never depend on that one host.
+          FFMPEG_FALLBACK_URL: https://github.com/AsifXdroid/Playora-App/releases/download/build-deps/ffmpeg-9.1-essentials_build.7z
+          FFMPEG_SHA256: 835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c
+        run: |
+          function Get-Pinned($Uri, $OutFile, $Sha256, $FallbackUri) {
+            # Download hosts can 503 under load — desktop #10/#11/#12
+            # died on gyan.dev 503s fetching FFmpeg. Use the cached
+            # copy when it verifies; otherwise try the primary URL,
+            # then the mirror fallback, each with backoff retries.
+            # SHA256 is always verified before use, whichever source
+            # served the file.
+            if (Test-Path $OutFile) {
+              $existing = (Get-FileHash $OutFile -Algorithm SHA256).Hash.ToLower()
+              if ($existing -eq $Sha256) {
+                Write-Host "$OutFile from cache, sha256 ok"
+                return
+              }
+              Write-Host "$OutFile cached copy failed sha256, re-downloading"
+              Remove-Item $OutFile -Force
+            }
+            $urls = @($Uri)
+            if ($FallbackUri) { $urls += $FallbackUri }
+            $downloaded = $false
+            foreach ($url in $urls) {
+              for ($attempt = 1; $attempt -le 3; $attempt++) {
+                try {
+                  Invoke-WebRequest -Uri $url -OutFile $OutFile
+                  $downloaded = $true
+                  break
+                } catch {
+                  Write-Host "Download failed from $url (attempt $attempt/3): $($_.Exception.Message)"
+                  if ($attempt -lt 3) { Start-Sleep -Seconds (15 * $attempt) }
+                }
+              }
+              if ($downloaded) { break }
+              Write-Host "Giving up on $url, trying next source if any"
+            }
+            if (-not $downloaded) { throw "Could not download $OutFile from any source" }
+            $hash = (Get-FileHash $OutFile -Algorithm SHA256).Hash.ToLower()
+            if ($hash -ne $Sha256) { throw "sha256 mismatch for ${OutFile}: $hash" }
+          }
+          Get-Pinned $env:MPV_URL mpv.7z $env:MPV_SHA256
+          7z x mpv.7z -ompv-extract | Out-Null
+          $dest = "src-tauri/resources/mpv"
+          New-Item -ItemType Directory -Force "$dest/licenses" | Out-Null
+          Copy-Item mpv-extract/mpv.exe "$dest/mpv.exe"
+          Copy-Item mpv-extract/*.dll "$dest/" -ErrorAction SilentlyContinue
+          Get-ChildItem mpv-extract -Filter "*.txt" | Copy-Item -Destination "$dest/licenses/"
+          # The WebView built-in player falls back to ffmpeg for
+          # formats the system WebView cannot decode, so bundle
+          # ffmpeg.exe + ffprobe.exe from the pinned gyan.dev
+          # essentials build next to mpv.exe. The essentials build is
+          # self-contained (no extra DLLs), but copy any bin DLLs if
+          # a future build ships them.
+          Get-Pinned $env:FFMPEG_URL ffmpeg.7z $env:FFMPEG_SHA256 $env:FFMPEG_FALLBACK_URL
+          7z x ffmpeg.7z -offmpeg-extract | Out-Null
+          Copy-Item ffmpeg-extract/*/bin/ffmpeg.exe "$dest/ffmpeg.exe"
+          Copy-Item ffmpeg-extract/*/bin/ffprobe.exe "$dest/ffprobe.exe"
+          Copy-Item ffmpeg-extract/*/bin/*.dll "$dest/" -ErrorAction SilentlyContinue
+          & "$dest/ffmpeg.exe" -version | Select-Object -First 1
+          @"
+          The bundled mpv player is free software under the GNU GPL
+          v2 or later (parts LGPL v2.1 or later); bundled FFmpeg
+          libraries and the bundled ffmpeg/ffprobe binaries are under
+          the LGPL v2.1 or later. Corresponding source:
+          https://github.com/mpv-player/mpv and https://ffmpeg.org.
+          Build: shinchiro/mpv-winbuild-cmake release 20261210;
+          FFmpeg: gyan.dev release essentials 9.1
+          (https://www.gyan.dev/ffmpeg/builds/). A written offer for
+          the corresponding source is available from the Playora
+          project.
+          "@ | Set-Content "$dest/licenses/SOURCE-OFFER.txt"
+          Get-ChildItem -Recurse $dest | Measure-Object Length -Sum
+          & "$dest/mpv.exe" --version | Select-Object -First 1
+
+      - name: Build Tauri desktop bundles (staged for combined release)
+        if: inputs.upload_as_artifact == true
+        run: npx tauri build ${{ matrix.args }}
+
+      - name: Stage desktop bundle artifacts
+        if: inputs.upload_as_artifact == true
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundles"
+          # Release page carries only AppImage + exe (+ APK from Android job).
+          find src-tauri/target -type f \( \
+            -path '*/bundle/appimage/Playora*.AppImage' -o \
+            -path '*/bundle/nsis/*.exe' \
+          \) -exec cp -v {} "$RUNNER_TEMP/bundles/" \;
+          ls -la "$RUNNER_TEMP/bundles/"
+
+      - name: Upload desktop bundles as workflow artifact
+        if: inputs.upload_as_artifact == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-desktop-${{ matrix.platform }}
+          path: ${{ runner.temp }}/bundles/*
+          if-no-files-found: error
+
+      - name: Build and upload Tauri desktop bundles (direct dispatch)
+        if: inputs.upload_as_artifact != true
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ inputs.tag_name || 'v__VERSION__' }}
+          releaseName: ${{ inputs.tag_name || 'v__VERSION__' }}
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

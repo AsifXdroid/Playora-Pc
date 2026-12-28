@@ -1,0 +1,18 @@
+# Dependencies & Frontend build
+node_modules
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri build artifacts
+target/
+src-tauri/target/
+playora-core/target/
+*.AppImage
+*.exe
+*.msi
+
+# OS / Editor
+.DS_Store
+*.swp

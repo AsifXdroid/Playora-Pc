@@ -1,0 +1,278 @@
+import { Activity, RotateCw, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import type {
+  PlayerPrefs,
+  SourceHealthSnapshot,
+  UiAddon,
+  UiSettings,
+} from '../../api/moviebox'
+import { providerLabel } from '../types'
+
+const PROVIDERS = ['moviebox', 'fourkhdhub', 'dramachi', 'addons']
+const QUALITIES = ['auto', '480p', '720p', '1080p']
+const PLAYERS = [
+  { id: 'builtin', label: 'Inbuilt mpv (recommended)' },
+  { id: 'mpv', label: 'External mpv' },
+  { id: 'vlc', label: 'VLC' },
+]
+
+export function SettingsScreen({
+  settings,
+  onSaveSettings,
+  playerPrefs,
+  onSavePlayerPrefs,
+  addons,
+  onInstallPreset,
+  onRemoveAddon,
+  sourceHealth,
+  onRefreshHealth,
+  onClearHistory,
+}: {
+  settings: UiSettings | null
+  onSaveSettings: (defaultPlayer: string, activeProvider: string, autoSwitch: boolean) => void
+  playerPrefs: PlayerPrefs | null
+  onSavePlayerPrefs: (prefs: PlayerPrefs) => void
+  addons: UiAddon[]
+  onInstallPreset: (preset: string) => void
+  onRemoveAddon: (url: string) => void
+  sourceHealth: SourceHealthSnapshot[]
+  onRefreshHealth: () => void
+  onClearHistory: () => void
+}) {
+  const [confirmClear, setConfirmClear] = useState(false)
+
+  return (
+    <div className="min-h-full bg-[#07080b] px-8 py-6 space-y-6 max-w-4xl">
+      <h1 className="text-2xl font-bold tracking-tight text-white">Settings</h1>
+
+      {/* Player Engine */}
+      {settings && (
+        <section className="rounded-2xl bg-[#101219] border border-white/[0.08] p-5 space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold text-white">PC Video Player</h2>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Unified hardware-accelerated mpv player (Linux GLArea overlay · Windows d3d11va IPC)
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {PLAYERS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onSaveSettings(p.id, settings.active_provider, settings.auto_switch)}
+                className={`h-9 px-4 rounded-full text-xs font-medium transition-colors ${
+                  settings.default_player === p.id
+                    ? 'bg-white text-[#07080b]'
+                    : 'bg-white/[0.06] text-zinc-300 hover:text-white'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="pt-3 border-t border-white/[0.06] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-zinc-400">
+            <div><kbd className="text-white font-mono">Space</kbd> Play/Pause</div>
+            <div><kbd className="text-white font-mono">← / →</kbd> Seek ±10s</div>
+            <div><kbd className="text-white font-mono">F / Esc</kbd> Fullscreen / Exit</div>
+            <div><kbd className="text-white font-mono">Ctrl + K</kbd> Search</div>
+          </div>
+        </section>
+      )}
+
+      {/* Playback Prefs */}
+      {playerPrefs && (
+        <section className="rounded-2xl bg-[#101219] border border-white/[0.08] p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-white">Playback</h2>
+          <div className="flex flex-wrap gap-2">
+            {QUALITIES.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => onSavePlayerPrefs({ ...playerPrefs, quality: q })}
+                className={`h-8 px-3.5 rounded-full text-xs font-medium uppercase ${
+                  playerPrefs.quality === q ? 'bg-white text-[#07080b]' : 'bg-white/[0.06] text-zinc-300'
+                }`}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-6 pt-2 border-t border-white/[0.06] text-sm">
+            <label className="flex items-center gap-2.5 cursor-pointer text-zinc-200">
+              <input
+                type="checkbox"
+                checked={playerPrefs.auto_next}
+                onChange={(e) => onSavePlayerPrefs({ ...playerPrefs, auto_next: e.target.checked })}
+                className="w-4 h-4 accent-white"
+              />
+              Auto-play next episode
+            </label>
+            <label className="flex items-center gap-2.5 cursor-pointer text-zinc-200">
+              <input
+                type="checkbox"
+                checked={playerPrefs.captions_enabled}
+                onChange={(e) =>
+                  onSavePlayerPrefs({ ...playerPrefs, captions_enabled: e.target.checked })
+                }
+                className="w-4 h-4 accent-white"
+              />
+              Subtitles enabled
+            </label>
+          </div>
+        </section>
+      )}
+
+      {/* Sources & Addons */}
+      {settings && (
+        <section className="rounded-2xl bg-[#101219] border border-white/[0.08] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Sources & Addons</h2>
+              <p className="text-xs text-zinc-400">Primary provider, auto-switch & Torrentio</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onInstallPreset('torrentio')}
+              className="h-8 px-3.5 rounded-full bg-white text-[#07080b] text-xs font-semibold"
+            >
+              + Torrentio
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {PROVIDERS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onSaveSettings(settings.default_player, p, settings.auto_switch)}
+                className={`h-8 px-3.5 rounded-full text-xs font-medium ${
+                  settings.active_provider === p
+                    ? 'bg-white text-[#07080b]'
+                    : 'bg-white/[0.06] text-zinc-300'
+                }`}
+              >
+                {providerLabel(p)}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.auto_switch}
+              onChange={(e) =>
+                onSaveSettings(settings.default_player, settings.active_provider, e.target.checked)
+              }
+              className="w-4 h-4 accent-white"
+            />
+            Auto-switch to healthy fallback sources
+          </label>
+
+          {addons.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+              {addons.map((a) => (
+                <div
+                  key={a.manifest_url}
+                  className="px-3 py-2 rounded-xl bg-white/[0.04] flex items-center justify-between text-xs"
+                >
+                  <span className="text-zinc-200 font-medium">{a.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveAddon(a.manifest_url)}
+                    className="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-rose-300"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Live Source Health */}
+      <section className="rounded-2xl bg-[#101219] border border-white/[0.08] p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-zinc-400" />
+            <h2 className="text-sm font-semibold text-white">Source Router Health</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onRefreshHealth}
+            className="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-300"
+          >
+            <RotateCw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        {sourceHealth.length === 0 ? (
+          <p className="text-xs text-zinc-500">Click refresh to inspect playora-core router stats.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {sourceHealth.map((h) => (
+              <div
+                key={h.provider}
+                className="px-3 py-2 rounded-xl bg-white/[0.04] flex items-center justify-between text-xs"
+              >
+                <span className="flex items-center gap-2 text-zinc-200">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      h.state === 'closed'
+                        ? 'bg-emerald-400'
+                        : h.state === 'half_open'
+                          ? 'bg-amber-400'
+                          : 'bg-rose-400'
+                    }`}
+                  />
+                  {h.label}
+                </span>
+                <span className="text-zinc-400 font-mono">
+                  {h.ewma_latency_ms}ms · {h.success_count} ok
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Storage */}
+      <section className="rounded-2xl bg-[#101219] border border-white/[0.08] p-5 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-semibold text-white">Watch History</h2>
+          <p className="text-xs text-zinc-400">
+            {settings?.download_dir ? `Downloads: ${settings.download_dir}` : 'Clear all saved progress'}
+          </p>
+        </div>
+        {confirmClear ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmClear(false)}
+              className="h-8 px-3 rounded-full bg-white/[0.08] text-xs text-zinc-300"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClearHistory()
+                setConfirmClear(false)
+              }}
+              className="h-8 px-3 rounded-full bg-rose-500 text-xs text-white font-semibold"
+            >
+              Clear
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmClear(true)}
+            className="h-8 px-4 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs text-zinc-200"
+          >
+            Clear history
+          </button>
+        )}
+      </section>
+    </div>
+  )
+}
