@@ -1,6 +1,6 @@
 // Playora PC — Dedicated Windows & Linux Desktop App
 // Features:
-//   - Slim collapsible left sidebar + Ctrl+K global search modal
+//   - No sidebar: full-screen content, floating bottom pill + search circle, Ctrl+K
 //   - Unified inbuilt mpv player (Linux GLArea overlay / Windows d3d11va IPC)
 //   - Full-bleed widescreen Home hero, multi-column Browse, two-column Detail
 //   - Auto-preloaded streams with siblingIds + provider-switch events + Torrent pill
@@ -62,11 +62,10 @@ import {
 } from './components/TorrentStatusWidgets'
 import { CommandSearchModal } from './pc/components/CommandSearchModal'
 import { PcPlayerOverlay } from './pc/components/PcPlayerOverlay'
-import { Sidebar } from './pc/components/Sidebar'
-import { BrowseScreen } from './pc/screens/BrowseScreen'
+import { FloatingNav } from './pc/components/FloatingNav'
 import { DetailScreen } from './pc/screens/DetailScreen'
 import { HomeScreen } from './pc/screens/HomeScreen'
-import { DownloadsScreen, LibraryScreen } from './pc/screens/LibraryAndDownloads'
+import { LibraryScreen, SavedScreen } from './pc/screens/LibraryAndDownloads'
 import { SettingsScreen } from './pc/screens/SettingsScreen'
 import {
   bestRelease as pickBestRelease,
@@ -128,25 +127,7 @@ export default function App() {
 
   // Shell state
   const [tab, setTab] = useState<PcTab>('home')
-  const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('favorites')
-  const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem('playora.pc.sidebar_expanded_v1') === 'true'
-    } catch {
-      return false
-    }
-  })
-  const toggleSidebar = useCallback(() => {
-    setSidebarExpanded((prev) => {
-      const next = !prev
-      try {
-        window.localStorage.setItem('playora.pc.sidebar_expanded_v1', String(next))
-      } catch {
-        // ignore storage errors
-      }
-      return next
-    })
-  }, [])
+  const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('history')
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<CatalogItem[]>([])
@@ -282,20 +263,17 @@ export default function App() {
     }
   }, [inTauri])
 
-  // Ctrl+K / Cmd+K global search & Ctrl+B / Cmd+B sidebar toggle shortcuts
+  // Ctrl+K / Cmd+K global search shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setSearchOpen((v) => !v)
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault()
-        toggleSidebar()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggleSidebar])
+  }, [])
 
   // Load Browse catalog (cache-first via playora-core)
   const loadBrowse = useCallback(
@@ -372,9 +350,9 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [searchQuery, inTauri])
 
-  // Poll downloads while Downloads screen is visible
+  // Poll downloads while Library (Downloads sub-tab) is visible
   useEffect(() => {
-    if (!inTauri || tab !== 'downloads') return
+    if (!inTauri || tab !== 'library') return
     const id = window.setInterval(() => {
       void getDownloads().then(setDownloads).catch(() => {})
     }, 2000)
@@ -803,28 +781,11 @@ export default function App() {
   const savedIds = useMemo(() => new Set(favorites.map((f) => f.subject_id)), [favorites])
 
   return (
-    <div className="h-dvh w-full flex bg-[var(--pc-canvas)] text-[#f4f4f6] relative overflow-hidden">
-      {/* Reserved Spatial Navigation Rail (in-flow flex sibling — zero content overlap) */}
-      {!playerPayload && (
-        <Sidebar
-          active={tab}
-          expanded={sidebarExpanded}
-          hasDetailOpen={Boolean(selectedItem)}
-          activeDownloads={activeDownloads}
-          onSelect={(next) => {
-            setTab(next)
-            setSelectedItem(null)
-            if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0
-          }}
-          onOpenSearch={() => setSearchOpen(true)}
-          onToggleExpanded={toggleSidebar}
-        />
-      )}
-
-      {/* Main Content Stage (flex-1 min-w-0 keeps every pixel clear of the rail) */}
+    <div className="h-dvh w-full bg-[var(--pc-canvas)] text-[#f4f4f6] relative overflow-hidden">
+      {/* Main content stage — full screen, edge to edge, no sidebar offset */}
       <main
         ref={mainScrollRef}
-        className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip overscroll-y-contain"
+        className="h-full w-full overflow-y-auto overflow-x-clip overscroll-y-contain"
       >
         {selectedItem ? (
           <DetailScreen
@@ -891,49 +852,40 @@ export default function App() {
             onPrefetchItem={handlePrefetch}
             onCancelPrefetch={handleCancelPrefetch}
             onResumeHistory={handleResumeHistory}
-          />
-        ) : tab === 'browse' ? (
-          <BrowseScreen
-            items={displayedBrowseItems}
-            filter={browseFilter}
-            onFilterChange={(next) => {
-              setBrowseFilter(next)
+            onOpenSaved={() => {
+              setTab('saved')
               if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0
             }}
-            loading={browseLoading}
-            loadingMore={browseLoadingMore}
-            hasMore={browseHasMore}
-            notice={browseNotice}
-            onRefresh={() => void loadBrowse(1, browseFilter === 'anime', false)}
-            onLoadMore={() =>
+            browseItems={displayedBrowseItems}
+            browseFilter={browseFilter}
+            onBrowseFilterChange={setBrowseFilter}
+            browseLoadingMore={browseLoadingMore}
+            browseHasMore={browseHasMore}
+            browseNotice={browseNotice}
+            onBrowseRefresh={() => void loadBrowse(1, browseFilter === 'anime', false)}
+            onBrowseLoadMore={() =>
               void loadBrowse(
                 browseFilter === 'anime' ? animePage + 1 : browsePage + 1,
                 browseFilter === 'anime',
                 true,
               )
             }
-            onOpenItem={(item) => void openDetail(item)}
-            onPrefetchItem={handlePrefetch}
-            onCancelPrefetch={handleCancelPrefetch}
           />
+        ) : tab === 'saved' ? (
+          <SavedScreen favorites={favorites} onOpenItem={(item) => void openDetail(item)} />
         ) : tab === 'library' ? (
           <LibraryScreen
             subTab={librarySubTab}
             onSubTabChange={setLibrarySubTab}
-            favorites={favorites}
             history={history}
-            onOpenItem={(item) => void openDetail(item)}
+            downloads={downloads}
+            localFiles={localFiles}
             onResumeHistory={handleResumeHistory}
             onRemoveHistory={(h) => {
               void removeHistoryItem(h.provider, h.subject_id, h.season, h.episode)
                 .then(() => getHistory().then(setHistory))
                 .catch((e) => showToast(String(e)))
             }}
-          />
-        ) : tab === 'downloads' ? (
-          <DownloadsScreen
-            downloads={downloads}
-            localFiles={localFiles}
             onPause={(id) => void pauseDownload(id).then(() => getDownloads().then(setDownloads)).catch(() => {})}
             onRetry={(id) => void retryDownload(id).then(() => getDownloads().then(setDownloads)).catch(() => {})}
             onDelete={(id) => void deleteDownload(id, true).then(() => refreshLibrary()).catch((e) => showToast(String(e)))}
@@ -1001,6 +953,22 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Floating bottom pill + search circle (hidden while watching) */}
+      {!playerPayload && (
+        <FloatingNav
+          active={tab}
+          hasDetailOpen={Boolean(selectedItem)}
+          activeDownloads={activeDownloads}
+          scrollRef={mainScrollRef}
+          onSelect={(next) => {
+            setTab(next)
+            setSelectedItem(null)
+            if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0
+          }}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+      )}
 
       {/* Ctrl+K Search Modal */}
       <CommandSearchModal

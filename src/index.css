@@ -881,7 +881,6 @@ html.mpv-active #root {
      one red accent spent sparingly (brand, progress, active tick).
      White stays for selection/success; green stays out. */
   --pc-canvas: #0a0908;
-  --pc-rail: #0d0b0a;
   --pc-stage: #100d0c;
   --pc-surface: #141110;
   --pc-surface-raised: #1b1715;
