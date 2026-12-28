@@ -1545,61 +1545,11 @@ async fn play_media(
                 hist.save();
             }
 
-            #[cfg(all(target_os = "linux", not(target_os = "android")))]
-            let backend = if mpv_embed::is_available() {
-                let subs = proxied_sub
-                    .as_ref()
-                    .map(|u| {
-                        vec![mpv_embed::MpvEmbedSubtitle {
-                            url: u.clone(),
-                            label: Some("Subtitles".to_string()),
-                            lang: None,
-                        }]
-                    });
-                let embed_req = mpv_embed::MpvEmbedPlayRequest {
-                    url: proxied_url.clone(),
-                    title: Some(display_title.clone()),
-                    start_position: if initial_pos > 1 {
-                        Some(initial_pos as f64)
-                    } else {
-                        None
-                    },
-                    subtitles: subs,
-                    volume: None,
-                    speed: None,
-                };
-                match mpv_embed::play(&app, embed_req) {
-                    Ok(()) => "libmpv",
-                    Err(e) => {
-                        eprintln!("[mpv_embed] falling back to html5 builtin player: {e}");
-                        "html5"
-                    }
-                }
-            } else {
-                "html5"
-            };
-            #[cfg(target_os = "windows")]
-            let backend = if mpv_win::is_available(&app) {
-                let subs = proxied_sub.iter().cloned().collect();
-                let win_req = mpv_win::MpvWinPlayRequest {
-                    url: proxied_url.clone(),
-                    title: Some(display_title.clone()),
-                    start_position: if initial_pos > 1 { Some(initial_pos as f64) } else { None },
-                    subtitles: subs,
-                    volume: None,
-                    speed: None,
-                };
-                match mpv_win::play(&app, win_req) {
-                    Ok(()) => "mpv-win",
-                    Err(e) => {
-                        eprintln!("[mpv_win] failed to launch bundled mpv: {e}");
-                        "html5"
-                    }
-                }
-            } else {
-                "html5"
-            };
-            #[cfg(not(any(all(target_os = "linux", not(target_os = "android")), target_os = "windows")))]
+            // Route inbuilt desktop playback to the pure-DOM web player
+            // (HTML5 <video> + hls.js + dash.js + stream_proxy FFmpeg remux).
+            // This avoids GTK/WebKitGTK reparenting crashes with libmpv on
+            // Hyprland/Wayland and separate floating windows on Windows.
+            // External `mpv` and `vlc` remain available via player != "builtin".
             let backend = "html5";
 
             let payload = serde_json::json!({

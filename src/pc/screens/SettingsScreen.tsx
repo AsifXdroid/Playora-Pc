@@ -11,7 +11,7 @@ import { providerLabel } from '../types'
 const PROVIDERS = ['moviebox', 'fourkhdhub', 'dramachi', 'addons']
 const QUALITIES = ['auto', '480p', '720p', '1080p']
 const PLAYERS = [
-  { id: 'builtin', label: 'Inbuilt mpv (recommended)' },
+  { id: 'builtin', label: 'Inbuilt web player (recommended)' },
   { id: 'mpv', label: 'External mpv' },
   { id: 'vlc', label: 'VLC' },
 ]
@@ -55,7 +55,7 @@ export function SettingsScreen({
             <div>
               <h2 className="text-sm font-semibold text-white">PC Video Player</h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Unified hardware-accelerated mpv player (Linux GLArea overlay · Windows d3d11va IPC)
+                Pure in-app web player (HTML5 · hls.js · dash.js · FFmpeg remux) with optional external mpv/VLC
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

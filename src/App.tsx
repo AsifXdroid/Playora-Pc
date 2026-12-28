@@ -1035,6 +1035,24 @@ export default function App() {
             }}
             onPrevEpisode={prevEp ? () => jumpToEpisode(prevEp) : undefined}
             onNextEpisode={nextEp ? () => jumpToEpisode(nextEp) : undefined}
+            onOpenExternal={() => {
+              const p = playerPayload
+              void playMedia({
+                player: 'mpv',
+                provider: p.provider,
+                subject_id: p.subject_id,
+                title: p.title,
+                cover_url: p.cover_url,
+                media_type: p.media_type,
+                year: p.year,
+                season: p.season,
+                episode: p.episode,
+                release: null,
+                direct_url: p.stream_url,
+                subtitle_url: p.subtitle_url,
+                resume_seconds: null,
+              }).catch((e) => showToast(String(e)))
+            }}
           />
         )
       })()}

@@ -194,7 +194,7 @@ export function Sidebar({
             expanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         >
-          Playora PC · mpv
+          Playora PC · v1.2.0
         </div>
       </aside>
     </>
