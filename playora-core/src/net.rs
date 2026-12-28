@@ -180,10 +180,19 @@ pub fn is_http_url(source: &str) -> bool {
 }
 
 pub fn open_external_url(url: &str) -> std::io::Result<()> {
+    let parsed = url::Url::parse(url.trim()).map_err(|e| {
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("invalid URL: {e}"))
+    })?;
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "refusing to open non-http(s) URL",
+        ));
+    }
     if crate::config::is_test_environment() {
         return Ok(());
     }
-    open::that(url)
+    open::that(parsed.as_str())
 }
 #[cfg(test)]
 mod tests {

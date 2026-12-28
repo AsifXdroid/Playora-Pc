@@ -1574,7 +1574,7 @@ impl PlayoraService {
         }
 
         let _ = preview_releases;
-        if saw_preview_only_match {
+        if saw_preview_only_match && unreachable.is_empty() && unchecked.is_empty() {
             self.mark_preview_only_title(title);
         }
         SwitchOutcome::NotFound {

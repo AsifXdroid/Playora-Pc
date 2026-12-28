@@ -864,3 +864,59 @@ html.mpv-active #root {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ============================================================================
+   Playora PC — Unified Desktop Design System Tokens
+   Calm, cinematic, low-blur dark hierarchy tuned for Hyprland/Wayland
+   (WebKitGTK) and Windows 10/11 (WebView2).
+   ============================================================================ */
+:root {
+  --pc-canvas: #07080b;
+  --pc-rail: rgba(10, 12, 18, 0.96);
+  --pc-surface: #0e1016;
+  --pc-surface-raised: #141720;
+  --pc-surface-hover: #1b1f2b;
+  --pc-border: rgba(255, 255, 255, 0.08);
+  --pc-border-strong: rgba(255, 255, 255, 0.16);
+  --pc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pc-dur-fast: 160ms;
+  --pc-dur-base: 220ms;
+}
+
+@keyframes pcPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pc-page-enter {
+  animation: pcPageEnter var(--pc-dur-base) var(--pc-ease) both;
+}
+
+@keyframes pcModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pc-modal-enter {
+  animation: pcModalEnter var(--pc-dur-fast) var(--pc-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-page-enter,
+  .pc-modal-enter {
+    animation: none !important;
+  }
+}
+

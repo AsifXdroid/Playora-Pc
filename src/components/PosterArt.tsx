@@ -1,4 +1,4 @@
-import { memo, useId, useState } from 'react'
+import { memo, useEffect, useId, useState } from 'react'
 
 interface PosterArtProps {
   title: string
@@ -34,6 +34,10 @@ export const PosterArt = memo(function PosterArt({
 }: PosterArtProps) {
   const [imgError, setImgError] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    setImgError(false)
+    setLoaded(false)
+  }, [posterUrl])
   const [color, secondary] = pickPalette(title)
   const gradId = `grad-${useId().replace(/:/g, '')}`
   const hasRealImage = Boolean(posterUrl && !imgError)

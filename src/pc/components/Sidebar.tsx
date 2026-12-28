@@ -42,26 +42,26 @@ export function Sidebar({
 
   return (
     <>
-      {/* Smooth ambient dark scrim that fades across the hero when hovering the rail */}
+      {/* Ambient dark scrim fading smoothly when hovering the rail */}
       <div
         aria-hidden="true"
-        className={`fixed inset-y-0 left-0 z-30 pointer-events-none transition-opacity duration-300 ease-out ${
+        className={`fixed inset-y-0 left-0 z-30 pointer-events-none transition-opacity duration-200 ease-out ${
           expanded ? 'opacity-100' : 'opacity-0'
         }`}
         style={{
-          width: '320px',
+          width: '280px',
           background:
-            'linear-gradient(90deg, rgba(7,8,11,0.96) 0%, rgba(7,8,11,0.88) 48%, rgba(7,8,11,0.45) 76%, rgba(7,8,11,0) 100%)',
+            'linear-gradient(90deg, rgba(7,8,11,0.92) 0%, rgba(7,8,11,0.68) 55%, rgba(7,8,11,0) 100%)',
         }}
       />
 
-      {/* Constant subtle edge vignette so icons always read cleanly over bright hero art */}
+      {/* Subtle constant edge vignette so icons read cleanly over bright hero art */}
       <div
         aria-hidden="true"
-        className="fixed inset-y-0 left-0 z-30 pointer-events-none w-[96px]"
+        className="fixed inset-y-0 left-0 z-30 pointer-events-none w-[84px]"
         style={{
           background:
-            'linear-gradient(90deg, rgba(7,8,11,0.82) 0%, rgba(7,8,11,0.42) 55%, rgba(7,8,11,0) 100%)',
+            'linear-gradient(90deg, rgba(7,8,11,0.82) 0%, rgba(7,8,11,0.34) 60%, rgba(7,8,11,0) 100%)',
         }}
       />
 
@@ -70,54 +70,63 @@ export function Sidebar({
         onMouseEnter={() => setExpanded(true)}
         onMouseLeave={() => setExpanded(false)}
         onFocus={() => setExpanded(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setExpanded(false)
+            ;(document.activeElement as HTMLElement | null)?.blur?.()
+          }
+        }}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
             setExpanded(false)
           }
         }}
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col justify-between py-6 transition-[width] duration-250 ease-out ${
-          expanded ? 'w-[228px]' : 'w-[72px]'
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col justify-between py-6 transition-[width,background-color,border-color] duration-200 ${
+          expanded
+            ? 'w-[224px] bg-[var(--pc-rail)] border-r border-[var(--pc-border)] shadow-[20px_0_50px_rgba(0,0,0,0.55)]'
+            : 'w-[72px] bg-transparent border-r border-transparent'
         }`}
+        style={{ transitionTimingFunction: 'var(--pc-ease)' }}
       >
         {/* Top brand mark */}
         <button
           type="button"
           onClick={() => onSelect('home')}
-          className="h-11 px-5 flex items-center gap-3.5 text-left group focus:outline-none"
-          title="Playora Home"
+          className="h-11 mx-3 px-2.5 flex items-center gap-3.5 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl"
+          aria-label="Playora Home"
         >
-          <span className="w-8 h-8 rounded-lg bg-white text-[#07080b] flex items-center justify-center shrink-0 shadow-[0_6px_20px_rgba(255,255,255,0.22)] transition-transform duration-200 group-hover:scale-105">
+          <span className="w-8 h-8 rounded-lg bg-white text-[#07080b] flex items-center justify-center shrink-0 shadow-[0_4px_16px_rgba(255,255,255,0.18)] transition-transform duration-150 group-hover:scale-105">
             <Play className="w-4 h-4 fill-current ml-0.5" />
           </span>
           <span
-            className={`text-[17px] font-bold tracking-tight text-white whitespace-nowrap transition-all duration-200 ${
-              expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+            className={`text-[16px] font-bold tracking-tight text-white whitespace-nowrap transition-[opacity,transform] duration-150 ${
+              expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1.5 pointer-events-none'
             }`}
           >
             Playora
           </span>
         </button>
 
-        {/* Centered Hotstar-style vertical icon navigation */}
-        <nav className="flex flex-col gap-2.5 my-auto px-3">
-          {/* Search trigger first (like Hotstar PC rail) */}
+        {/* Centered vertical icon navigation */}
+        <nav className="flex flex-col gap-1.5 my-auto px-3">
+          {/* Search trigger first */}
           <button
             type="button"
             onClick={() => {
               setExpanded(false)
               onOpenSearch()
             }}
-            title={expanded ? undefined : 'Search (Ctrl+K)'}
-            className="group relative h-11 rounded-xl flex items-center gap-4 px-3.5 text-zinc-400 hover:text-white transition-colors focus:outline-none"
+            aria-label="Search (Ctrl+K)"
+            className="group relative h-11 rounded-xl flex items-center gap-3.5 px-3 text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <Search className="w-[21px] h-[21px] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+            <Search className="w-[20px] h-[20px] shrink-0 transition-transform duration-150 group-hover:scale-105" />
             <span
-              className={`flex items-center justify-between flex-1 min-w-0 whitespace-nowrap transition-all duration-200 ${
-                expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+              className={`flex items-center justify-between flex-1 min-w-0 whitespace-nowrap transition-[opacity,transform] duration-150 ${
+                expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1.5 pointer-events-none'
               }`}
             >
-              <span className="text-[15px] font-medium">Search</span>
-              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-300">
+              <span className="text-[14px] font-medium">Search</span>
+              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.08] border border-white/[0.08] text-zinc-300">
                 Ctrl K
               </kbd>
             </span>
@@ -133,42 +142,43 @@ export function Sidebar({
                   setExpanded(false)
                   onSelect(id)
                 }}
-                title={expanded ? undefined : label}
-                className={`group relative h-11 rounded-xl flex items-center gap-4 px-3.5 transition-colors focus:outline-none ${
+                aria-label={label}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative h-11 rounded-xl flex items-center gap-3.5 px-3 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   isActive
-                    ? 'text-white'
-                    : 'text-zinc-400/90 hover:text-white'
+                    ? 'text-white bg-white/[0.08]'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
                 }`}
               >
-                {/* Crisp left active glow bar */}
+                {/* Crisp left active indicator bar */}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.75)]"
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-white"
                   />
                 )}
                 <span className="relative flex items-center justify-center shrink-0">
                   <Icon
-                    className={`w-[21px] h-[21px] transition-transform duration-200 group-hover:scale-110 ${
-                      isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'
+                    className={`w-[20px] h-[20px] transition-transform duration-150 group-hover:scale-105 ${
+                      isActive ? 'stroke-[2.25]' : 'stroke-[1.75]'
                     }`}
                   />
                   {id === 'downloads' && activeDownloads > 0 && !expanded && (
-                    <span className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] px-1 rounded-full bg-white text-[#07080b] text-[9px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-white text-[#07080b] text-[9px] font-bold flex items-center justify-center tabular-nums">
                       {activeDownloads}
                     </span>
                   )}
                 </span>
                 <span
-                  className={`flex items-center justify-between flex-1 min-w-0 whitespace-nowrap transition-all duration-200 ${
-                    expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                  className={`flex items-center justify-between flex-1 min-w-0 whitespace-nowrap transition-[opacity,transform] duration-150 ${
+                    expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1.5 pointer-events-none'
                   }`}
                 >
-                  <span className={`text-[15px] ${isActive ? 'font-semibold text-white' : 'font-medium'}`}>
+                  <span className={`text-[14px] ${isActive ? 'font-semibold text-white' : 'font-medium'}`}>
                     {label}
                   </span>
                   {id === 'downloads' && activeDownloads > 0 && (
-                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-white/15 text-white">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-white/14 text-white tabular-nums">
                       {activeDownloads}
                     </span>
                   )}
@@ -178,9 +188,9 @@ export function Sidebar({
           })}
         </nav>
 
-        {/* Bottom subtle engine badge */}
+        {/* Bottom subtle engine label */}
         <div
-          className={`px-6 text-[11px] text-zinc-500 whitespace-nowrap transition-opacity duration-200 ${
+          className={`px-6 text-[11px] text-zinc-400/80 whitespace-nowrap transition-opacity duration-150 ${
             expanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         >

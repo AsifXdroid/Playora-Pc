@@ -736,7 +736,7 @@ async fn download_segment(
                     if unbatched_bytes >= 512 * 1024
                         || last_progress_send.elapsed() >= Duration::from_millis(120)
                     {
-                        let _ = progress.try_send((unbatched_bytes, attempt));
+                        let _ = progress.send((unbatched_bytes, attempt)).await;
                         unbatched_bytes = 0;
                         last_progress_send = Instant::now();
                     }

@@ -191,8 +191,7 @@ pub fn set_rect(rect: ViewportRect, visible: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Destroy the child window. The Display stays open for the process
-/// lifetime; X closes it when the process exits.
+/// Destroy the child window and close the X11 Display connection.
 pub fn destroy() {
     let mut guard = match EMBED.lock() {
         Ok(guard) => guard,
@@ -202,6 +201,7 @@ pub fn destroy() {
         unsafe {
             (state.xlib.XDestroyWindow)(state.display, state.child);
             (state.xlib.XFlush)(state.display);
+            (state.xlib.XCloseDisplay)(state.display);
         }
     }
 }

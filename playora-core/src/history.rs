@@ -423,13 +423,6 @@ impl HistoryManager {
             .unwrap_or_default()
             .as_secs();
 
-        let key = Self::key(&item.provider, &item.subject_id, item.season, item.episode);
-        if completed {
-            self.watched.insert(key);
-        } else {
-            self.watched.remove(&key);
-        }
-
         if let Some(existing) = self.recent.iter().find(|i| Self::is_same_show(i, &item)) {
             if item.cover_url.is_none() {
                 item.cover_url = existing.cover_url.clone();
@@ -442,6 +435,13 @@ impl HistoryManager {
             {
                 return;
             }
+        }
+
+        let key = Self::key(&item.provider, &item.subject_id, item.season, item.episode);
+        if completed {
+            self.watched.insert(key);
+        } else {
+            self.watched.remove(&key);
         }
 
         self.recent.retain(|i| !Self::is_same_show(i, &item));

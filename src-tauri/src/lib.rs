@@ -3031,9 +3031,18 @@ async fn pause_download_inner(
     if let Some(c) = ctrl {
         c.cancel.store(true, Ordering::SeqCst);
         if let Some(pid) = *c.pid.lock().await {
-            let _ = std::process::Command::new("kill")
-                .args(["-TERM", &pid.to_string()])
-                .status();
+            #[cfg(unix)]
+            {
+                let _ = std::process::Command::new("kill")
+                    .args(["-TERM", &pid.to_string()])
+                    .status();
+            }
+            #[cfg(windows)]
+            {
+                let _ = std::process::Command::new("taskkill")
+                    .args(["/PID", &pid.to_string(), "/T", "/F"])
+                    .status();
+            }
         }
     }
     persist_downloads(&state.downloads, &state.download_controls).await;
@@ -3208,9 +3217,18 @@ async fn delete_download(
         c.cancel.store(true, Ordering::SeqCst);
         c.await_exit().await;
         if let Some(pid) = *c.pid.lock().await {
-            let _ = std::process::Command::new("kill")
-                .args(["-TERM", &pid.to_string()])
-                .status();
+            #[cfg(unix)]
+            {
+                let _ = std::process::Command::new("kill")
+                    .args(["-TERM", &pid.to_string()])
+                    .status();
+            }
+            #[cfg(windows)]
+            {
+                let _ = std::process::Command::new("taskkill")
+                    .args(["/PID", &pid.to_string(), "/T", "/F"])
+                    .status();
+            }
         }
         if delete_file {
             let _ = tokio::fs::remove_file(&c.dest).await;
@@ -3236,7 +3254,30 @@ async fn delete_download(
         // file while the control still points at staging — delete both.
         if delete_file {
             if let Some(entry) = list.iter().find(|d| d.id == id) {
-                let _ = tokio::fs::remove_file(&entry.path).await;
+                if let Ok(canonical) = std::fs::canonicalize(&entry.path) {
+                    let cfg = config::load();
+                    let dl_dir = playora_core::service::resolve_download_dir(
+                        cfg.download_dir.as_deref().map(PathBuf::from).as_deref(),
+                    );
+                    let cache_dir = config::cache_dir();
+                    #[cfg(target_os = "android")]
+                    let roots = vec![
+                        dl_dir,
+                        cache_dir,
+                        public_playora_dir(),
+                        public_moviebox_dir(),
+                    ];
+                    #[cfg(not(target_os = "android"))]
+                    let roots = vec![dl_dir, cache_dir];
+                    let allowed = roots.into_iter().any(|root| {
+                        std::fs::canonicalize(&root)
+                            .map(|r| canonical.starts_with(r))
+                            .unwrap_or(false)
+                    });
+                    if allowed {
+                        let _ = tokio::fs::remove_file(&canonical).await;
+                    }
+                }
             }
         }
         list.retain(|d| d.id != id);
@@ -3452,7 +3493,34 @@ async fn open_in_folder(app: tauri::AppHandle, path: String) -> Result<(), Strin
             }
         });
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "windows")]
+    {
+        let _ = app;
+        let p = PathBuf::from(&path);
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{}", p.display()))
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("Failed to open folder: {e}"))?;
+        Ok(())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app;
+        let p = PathBuf::from(&path);
+        std::process::Command::new("open")
+            .args(["-R"])
+            .arg(&p)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("Failed to open folder: {e}"))?;
+        Ok(())
+    }
+    #[cfg(all(unix, not(any(target_os = "android", target_os = "macos"))))]
     {
         let _ = app;
         let p = PathBuf::from(&path);
@@ -4508,7 +4576,24 @@ fn builtin_mpv_stop() -> Result<(), String> {
 #[cfg(not(any(all(target_os = "linux", not(target_os = "android")), target_os = "windows")))]
 #[tauri::command]
 fn builtin_mpv_state() -> serde_json::Value {
-    serde_json::json!({ "available": false, "active": false })
+    serde_json::json!({
+        "available": false,
+        "active": false,
+        "paused": true,
+        "buffering": false,
+        "eof": false,
+        "position": 0.0,
+        "duration": 0.0,
+        "volume": 100.0,
+        "muted": false,
+        "speed": 1.0,
+        "sub_visible": true,
+        "current_aid": null,
+        "current_sid": null,
+        "audio_tracks": [],
+        "subtitle_tracks": [],
+        "error": null
+    })
 }
 
 #[cfg(not(any(all(target_os = "linux", not(target_os = "android")), target_os = "windows")))]

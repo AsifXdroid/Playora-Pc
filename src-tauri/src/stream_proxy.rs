@@ -1087,7 +1087,11 @@ async fn handle_connection(
                 {
                     e.url.clone()
                 } else {
-                    base.join(rel_path).ok()?.to_string()
+                    let joined = base.join(rel_path).ok()?;
+                    if joined.scheme() != base.scheme() || joined.host_str() != base.host_str() {
+                        return None;
+                    }
+                    joined.to_string()
                 };
                 Some((
                     token.to_string(),
@@ -1111,6 +1115,23 @@ async fn handle_connection(
                 } else {
                     return None;
                 };
+                let parsed = Url::parse(&target_url).ok()?;
+                if parsed.scheme() != "http" && parsed.scheme() != "https" {
+                    return None;
+                }
+                if let Some(ip) = parsed
+                    .host_str()
+                    .and_then(|h| h.parse::<std::net::IpAddr>().ok())
+                {
+                    if ip.is_loopback() || ip.is_unspecified() {
+                        return None;
+                    }
+                } else if parsed
+                    .host_str()
+                    .is_some_and(|h| h.eq_ignore_ascii_case("localhost"))
+                {
+                    return None;
+                }
                 Some((
                     token.to_string(),
                     StreamEntry {
@@ -1162,7 +1183,7 @@ async fn handle_connection(
         .get(CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .map(|s| s.to_string());
-    let content_type = infer_mime(&entry.url, upstream_ct.as_deref());
+    let content_type = infer_mime(&entry.url, upstream_ct.as_deref()).replace(['\r', '\n'], "");
 
     let is_manifest = content_type.contains("dash+xml") || content_type.contains("mpegurl");
     if is_manifest && method != "HEAD" {
@@ -1184,18 +1205,18 @@ async fn handle_connection(
         .headers()
         .get(CONTENT_LENGTH)
         .and_then(|v| v.to_str().ok())
-        .map(|s| s.to_string());
+        .map(|s| s.replace(['\r', '\n'], ""));
     let content_range = upstream
         .headers()
         .get(CONTENT_RANGE)
         .and_then(|v| v.to_str().ok())
-        .map(|s| s.to_string());
+        .map(|s| s.replace(['\r', '\n'], ""));
     let accept_ranges = upstream
         .headers()
         .get(ACCEPT_RANGES)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("bytes")
-        .to_string();
+        .replace(['\r', '\n'], "");
 
     let mut header_str = format!(
         "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nAccept-Ranges: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\nConnection: close\r\n",

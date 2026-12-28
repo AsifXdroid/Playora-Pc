@@ -201,7 +201,7 @@ export function HomeScreen({
                   <button
                     type="button"
                     onClick={() => onOpenItem(hero)}
-                    className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-all shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+                    className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-[background-color,transform] duration-150 shadow-[0_10px_30px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     Watch Now
@@ -209,12 +209,12 @@ export function HomeScreen({
                   <button
                     type="button"
                     onClick={() => onToggleHeroSave(hero)}
-                    className="h-12 px-5 rounded-xl bg-white/[0.12] hover:bg-white/[0.2] border border-white/15 backdrop-blur-md text-white text-sm font-medium flex items-center gap-2 transition-colors"
+                    className="h-12 px-5 rounded-xl bg-[#10131b]/88 hover:bg-[#1a1e2a] border border-[var(--pc-border-strong)] text-white text-sm font-medium flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     title={isHeroSaved ? 'Remove from Library' : 'Add to Library'}
                   >
                     {isHeroSaved ? (
                       <>
-                        <Check className="w-4 h-4 text-emerald-400" />
+                        <Check className="w-4 h-4 text-white" />
                         Saved
                       </>
                     ) : (
@@ -298,7 +298,7 @@ export function HomeScreen({
                   >
                     <PosterArt title={h.title} posterUrl={h.cover_url} showOverlayText={false} />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/30 to-transparent" />
-                    <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/55 backdrop-blur-sm border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#0b0d13]/85 border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150">
                       <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
                     </div>
                     <div className="absolute inset-x-3.5 bottom-4">

@@ -92,8 +92,8 @@ export function TorrentFloatingPill({
   const ringC = 2 * Math.PI * 15.5
 
   return (
-    <div className="fixed bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.1rem))] right-3.5 z-40 flex justify-end pointer-events-none">
-      <div className="bc-dock-pill pointer-events-auto rounded-full pl-1.5 pr-1.5 py-1.5 flex items-center gap-2 max-w-[240px]">
+    <div className="fixed bottom-5 right-5 z-40 flex justify-end pointer-events-none">
+      <div className="bc-dock-pill pointer-events-auto rounded-full pl-1.5 pr-1.5 py-1.5 flex items-center gap-2 max-w-[280px]">
         <button
           type="button"
           onClick={() => {

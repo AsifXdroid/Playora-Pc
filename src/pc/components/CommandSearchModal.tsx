@@ -26,6 +26,7 @@ export function CommandSearchModal({
   onSelect,
 }: CommandSearchModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const [cursor, setCursor] = useState(0)
 
   useEffect(() => {
@@ -39,20 +40,28 @@ export function CommandSearchModal({
     setCursor(0)
   }, [results.length])
 
+  useEffect(() => {
+    if (!open) return
+    itemRefs.current[cursor]?.scrollIntoView({ block: 'nearest' })
+  }, [cursor, open])
+
   if (!open) return null
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      className="fixed inset-0 z-50 bg-black/78 flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search titles"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'Escape') onClose()
           else if (e.key === 'ArrowDown') {
             e.preventDefault()
-            setCursor((c) => Math.min(results.length - 1, c + 1))
+            setCursor((c) => Math.min(Math.max(0, results.length - 1), c + 1))
           } else if (e.key === 'ArrowUp') {
             e.preventDefault()
             setCursor((c) => Math.max(0, c - 1))
@@ -62,9 +71,9 @@ export function CommandSearchModal({
             onClose()
           }
         }}
-        className="w-full max-w-2xl rounded-2xl bg-[#101219] border border-white/14 shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[70vh]"
+        className="pc-modal-enter w-full max-w-2xl rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.82)] overflow-hidden flex flex-col max-h-[70vh]"
       >
-        <div className="px-4 h-14 border-b border-white/[0.08] flex items-center gap-3 shrink-0">
+        <div className="px-4 h-14 border-b border-[var(--pc-border)] flex items-center gap-3 shrink-0">
           <Search className="w-4 h-4 text-zinc-400 shrink-0" />
           <input
             ref={inputRef}
@@ -79,7 +88,7 @@ export function CommandSearchModal({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08]"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <X className="w-4 h-4" />
           </button>
@@ -87,31 +96,36 @@ export function CommandSearchModal({
 
         <div className="overflow-y-auto p-2 space-y-1">
           {error && (
-            <p className="px-3 py-2 text-xs text-rose-300">{error}</p>
+            <p className="px-3 py-2 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl mx-1">
+              {error}
+            </p>
           )}
           {!query.trim() ? (
-            <p className="py-10 text-center text-xs text-zinc-500">
-              Type a title · Use ↑ ↓ and Enter to open · Esc to close
+            <p className="py-12 text-center text-xs text-zinc-500">
+              Start typing to search across all enabled sources
             </p>
           ) : results.length === 0 && !searching ? (
-            <p className="py-10 text-center text-xs text-zinc-500">
+            <p className="py-12 text-center text-xs text-zinc-500">
               No matches found for “{query}”
             </p>
           ) : (
             results.map((item, idx) => (
               <button
                 key={`${item.id.provider}:${item.id.value}`}
+                ref={(el) => {
+                  itemRefs.current[idx] = el
+                }}
                 type="button"
                 onMouseEnter={() => setCursor(idx)}
                 onClick={() => {
                   onSelect(item)
                   onClose()
                 }}
-                className={`w-full p-2 rounded-xl flex items-center gap-3 text-left transition-colors ${
-                  idx === cursor ? 'bg-white/12' : 'hover:bg-white/[0.06]'
+                className={`w-full p-2 rounded-xl flex items-center gap-3 text-left transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                  idx === cursor ? 'bg-white/[0.11]' : 'hover:bg-white/[0.05]'
                 }`}
               >
-                <div className="w-9 aspect-2/3 rounded-lg overflow-hidden shrink-0 border border-white/10">
+                <div className="w-9 aspect-2/3 rounded-lg overflow-hidden shrink-0 border border-[var(--pc-border)]">
                   <PosterArt
                     title={item.title}
                     posterUrl={item.poster_url}
@@ -128,6 +142,11 @@ export function CommandSearchModal({
               </button>
             ))
           )}
+        </div>
+
+        <div className="px-4 h-9 border-t border-[var(--pc-border)] bg-[var(--pc-surface-raised)] flex items-center justify-between text-[11px] text-zinc-500 shrink-0">
+          <span>↑↓ Navigate · Enter Open · Esc Close</span>
+          {results.length > 0 && <span className="tabular-nums">{results.length} results</span>}
         </div>
       </div>
     </div>

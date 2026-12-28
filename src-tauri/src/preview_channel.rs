@@ -24,7 +24,6 @@
 //! config dir with 0600 permissions on unix. It is never hardcoded, never
 //! logged, and never sent anywhere except api.github.com as a Bearer token.
 
-use std::io::Cursor;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -85,11 +84,24 @@ pub async fn save_preview_token(token: String) -> Result<(), String> {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Could not create the config folder: {e}"))?;
         }
-        std::fs::write(&path, &token).map_err(|e| format!("Could not save the token: {e}"))?;
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
+            use std::io::Write;
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&path)
+                .map_err(|e| format!("Could not save the token: {e}"))?;
+            f.write_all(token.as_bytes())
+                .map_err(|e| format!("Could not save the token: {e}"))?;
             let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        }
+        #[cfg(not(unix))]
+        {
+            std::fs::write(&path, &token).map_err(|e| format!("Could not save the token: {e}"))?;
         }
         Ok(())
     })
@@ -314,6 +326,9 @@ pub async fn download_preview_build(
     // The API answers with a redirect to a signed blob URL; reqwest
     // follows it and drops the Authorization header for the other host,
     // which is correct — the signed URL carries its own auth.
+    if resp.url().scheme() != "https" {
+        return Err("Refusing preview download redirected to non-HTTPS URL".to_string());
+    }
     let total = resp.content_length().unwrap_or(0);
     let dir = preview_cache_dir()?;
     let zip_path = dir.join(format!("preview-{artifact_id}.zip"));
@@ -340,32 +355,50 @@ pub async fn download_preview_build(
     }
     drop(file);
 
-    // The artifact zip holds a single APK (Playora-Android-*-muse.apk).
-    let zip_bytes = tokio::fs::read(&zip_path)
-        .await
-        .map_err(|e| format!("failed to read preview file: {e}"))?;
+    // Stream extraction directly from disk with strict filename & size checks.
+    const MAX_PREVIEW_APK_BYTES: u64 = 250 * 1024 * 1024;
+    let zip_path_for_extract = zip_path.clone();
     let extract = tokio::task::spawn_blocking(move || -> Result<(String, u64), String> {
-        let cursor = Cursor::new(zip_bytes);
-        let mut archive = zip::ZipArchive::new(cursor)
+        use std::io::Read;
+        let zip_file = std::fs::File::open(&zip_path_for_extract)
+            .map_err(|e| format!("failed to open preview file: {e}"))?;
+        let mut archive = zip::ZipArchive::new(zip_file)
             .map_err(|e| format!("Preview file is not a valid zip: {e}"))?;
+        let dir = preview_cache_dir()?;
         for i in 0..archive.len() {
-            let mut entry = archive
+            let entry = archive
                 .by_index(i)
                 .map_err(|e| format!("Could not read preview file: {e}"))?;
-            let name = entry
-                .name()
-                .map_err(|e| format!("Could not read preview file entry name: {e}"))?
-                .into_owned();
-            if !name.to_ascii_lowercase().ends_with(".apk") || entry.is_dir() {
+            if entry.is_dir() {
                 continue;
             }
-            let filename = name.rsplit('/').next().unwrap_or(&name).to_string();
-            let dir = preview_cache_dir()?;
+            let Some(enclosed) = entry.enclosed_name() else {
+                continue;
+            };
+            let Some(filename) = enclosed
+                .file_name()
+                .and_then(|n| n.to_str())
+                .filter(|n| {
+                    !n.contains('/')
+                        && !n.contains('\\')
+                        && !n.contains("..")
+                        && n.to_ascii_lowercase().ends_with(".apk")
+                })
+                .map(|s| s.to_string())
+            else {
+                continue;
+            };
             let out_path = dir.join(&filename);
             let mut out = std::fs::File::create(&out_path)
                 .map_err(|e| format!("failed to save preview APK: {e}"))?;
-            let bytes = std::io::copy(&mut entry, &mut out)
+            let mut limited = entry.take(MAX_PREVIEW_APK_BYTES + 1);
+            let bytes = std::io::copy(&mut limited, &mut out)
                 .map_err(|e| format!("failed to save preview APK: {e}"))?;
+            if bytes > MAX_PREVIEW_APK_BYTES {
+                drop(out);
+                let _ = std::fs::remove_file(&out_path);
+                return Err("Preview APK exceeded maximum allowed size (250 MB)".to_string());
+            }
             return Ok((out_path.to_string_lossy().into_owned(), bytes));
         }
         Err("No APK inside the preview download".to_string())
@@ -374,7 +407,11 @@ pub async fn download_preview_build(
     .map_err(|e| format!("Preview extraction failed: {e}"))??;
     let _ = tokio::fs::remove_file(&zip_path).await;
     let (path, bytes) = extract;
-    let filename = path.rsplit('/').next().unwrap_or("preview.apk").to_string();
+    let filename = PathBuf::from(&path)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("preview.apk")
+        .to_string();
     Ok(DownloadedUpdate {
         path,
         bytes,

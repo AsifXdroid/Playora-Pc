@@ -25,6 +25,7 @@ pub fn get_typed_cache<T: DeserializeOwned + Serialize>(
 ) -> Option<T> {
     use std::io::Read;
     let mut file = fs::File::open(path).ok()?;
+    const MAX_CACHE_FILE_BYTES: u64 = 32 * 1024 * 1024;
     let mut file_len = 0;
     if let Ok(metadata) = file.metadata() {
         if let Some(elapsed) = metadata.modified().ok().and_then(|m| m.elapsed().ok()) {
@@ -32,6 +33,10 @@ pub fn get_typed_cache<T: DeserializeOwned + Serialize>(
                 let _ = fs::remove_file(path);
                 return None;
             }
+        }
+        if metadata.len() > MAX_CACHE_FILE_BYTES {
+            let _ = fs::remove_file(path);
+            return None;
         }
         file_len = metadata.len() as usize;
     }
@@ -500,7 +505,7 @@ pub fn provider_details_cache_age(
 
 pub fn get_homepage_path(tab_id: &str, page: usize) -> PathBuf {
     let mut path = get_provider_cache_dir(ProviderKind::MovieBox, "homepage");
-    path.push(format!("home_{tab_id}_{page}.cache"));
+    path.push(format!("home_{}_{page}.cache", md5_hex(tab_id)));
     path
 }
 
@@ -783,10 +788,16 @@ pub fn clean_old_cache_background() {
         while let Some(dir) = dirs_to_check.pop() {
             if let Ok(entries) = std::fs::read_dir(&dir) {
                 for entry in entries.flatten() {
-                    if let Ok(metadata) = entry.metadata() {
-                        if metadata.is_dir() {
-                            dirs_to_check.push(entry.path());
-                        } else if metadata.is_file() {
+                    let Ok(ft) = entry.file_type() else {
+                        continue;
+                    };
+                    if ft.is_symlink() {
+                        continue;
+                    }
+                    if ft.is_dir() {
+                        dirs_to_check.push(entry.path());
+                    } else if ft.is_file() {
+                        if let Ok(metadata) = entry.metadata() {
                             if let Ok(modified) = metadata.modified() {
                                 if let Ok(elapsed) = modified.elapsed() {
                                     if elapsed.as_secs() > max_age {

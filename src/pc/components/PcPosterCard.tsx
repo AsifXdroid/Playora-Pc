@@ -22,7 +22,7 @@ export const PcPosterCard = memo(function PcPosterCard({
       onClick={() => onOpen(item)}
       onMouseEnter={() => onPrefetch?.(item)}
       onMouseLeave={() => onCancelPrefetch?.()}
-      className="group relative aspect-2/3 w-full rounded-2xl overflow-hidden text-left bg-[#101219] border border-white/[0.07] hover:border-white/25 transition-all duration-200 hover:-translate-y-1 shadow-lg"
+      className="group relative aspect-2/3 w-full rounded-2xl overflow-hidden text-left bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-white/25 transition-[transform,border-color] duration-200 hover:-translate-y-1 shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
     >
       <PosterArt
         title={item.title}

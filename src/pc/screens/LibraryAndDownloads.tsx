@@ -10,7 +10,8 @@ import {
 } from '../../api/moviebox'
 import { PosterArt } from '../../components/PosterArt'
 import { PcPosterCard } from '../components/PcPosterCard'
-import { formatSpeed, type LibrarySubTab } from '../types'
+import { formatSpeed, isActiveDownloadStatus, type LibrarySubTab } from '../types'
+import { plainDownloadReason } from '../smartPick'
 
 function favToCatalog(f: FavoriteItem): CatalogItem {
   return {
@@ -41,14 +42,14 @@ export function LibraryScreen({
   onRemoveHistory: (h: UiHistoryItem) => void
 }) {
   return (
-    <div className="min-h-full bg-[#07080b] pl-[88px] pr-8 py-6 space-y-6">
-      <div className="flex items-center justify-between gap-4">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+      <div className="min-h-[42px] flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight text-white">Library</h1>
-        <div className="bg-[#11131a] border border-white/[0.08] p-1 rounded-full flex items-center gap-1">
+        <div className="bg-[var(--pc-surface)] border border-[var(--pc-border)] p-1 rounded-full flex items-center gap-1">
           <button
             type="button"
             onClick={() => onSubTabChange('favorites')}
-            className={`h-8 px-4 rounded-full text-xs font-medium ${
+            className={`h-8 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 tabular-nums ${
               subTab === 'favorites' ? 'bg-white text-[#07080b]' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -57,7 +58,7 @@ export function LibraryScreen({
           <button
             type="button"
             onClick={() => onSubTabChange('history')}
-            className={`h-8 px-4 rounded-full text-xs font-medium ${
+            className={`h-8 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 tabular-nums ${
               subTab === 'history' ? 'bg-white text-[#07080b]' : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -149,8 +150,10 @@ export function DownloadsScreen({
   onDeleteLocal: (path: string) => void
 }) {
   return (
-    <div className="min-h-full bg-[#07080b] pl-[88px] pr-8 py-6 space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight text-white">Downloads</h1>
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+      <div className="min-h-[42px] flex items-center">
+        <h1 className="text-2xl font-bold tracking-tight text-white">Downloads</h1>
+      </div>
 
       {downloads.length === 0 && localFiles.length === 0 ? (
         <p className="py-24 text-center text-sm text-zinc-500">No downloads yet.</p>
@@ -162,7 +165,10 @@ export function DownloadsScreen({
                 Active queue
               </h2>
               {downloads.map((d) => {
-                const active = d.status === 'downloading' || d.status === 'queued'
+                const active = isActiveDownloadStatus(d.status)
+                const failed = d.status.trim().toLowerCase().startsWith('failed')
+                const completed = d.status.trim().toLowerCase() === 'completed'
+                const statusText = failed ? plainDownloadReason(d.status) : d.status
                 return (
                   <div
                     key={d.id}
@@ -171,8 +177,16 @@ export function DownloadsScreen({
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-white truncate">{d.title}</p>
-                        <p className="text-xs text-zinc-400 truncate mt-0.5">
-                          {d.status} · {d.percent.toFixed(0)}%
+                        {d.subtitle && (
+                          <p className="text-[11px] text-zinc-500 truncate">{d.subtitle}</p>
+                        )}
+                        <p
+                          className={`text-xs truncate mt-0.5 ${
+                            failed ? 'text-rose-300' : 'text-zinc-400'
+                          }`}
+                        >
+                          {statusText}
+                          {!failed ? ` · ${d.percent.toFixed(0)}%` : ''}
                           {active && d.bytes_per_second > 0 ? ` · ${formatSpeed(d.bytes_per_second)}` : ''}
                         </p>
                       </div>
@@ -181,23 +195,29 @@ export function DownloadsScreen({
                           <button
                             type="button"
                             onClick={() => onPause(d.id)}
-                            className="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-200"
+                            title="Pause download"
+                            aria-label="Pause download"
+                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-zinc-200 transition-colors"
                           >
                             <Pause className="w-3.5 h-3.5" />
                           </button>
-                        ) : (
+                        ) : !completed ? (
                           <button
                             type="button"
                             onClick={() => onRetry(d.id)}
-                            className="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-200"
+                            title={failed ? 'Retry download' : 'Resume download'}
+                            aria-label={failed ? 'Retry download' : 'Resume download'}
+                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-zinc-200 transition-colors"
                           >
                             <RotateCw className="w-3.5 h-3.5" />
                           </button>
-                        )}
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => onDelete(d.id)}
-                          className="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-400 hover:text-rose-300"
+                          title="Delete download"
+                          aria-label="Delete download"
+                          className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-zinc-400 hover:text-rose-300 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -205,7 +225,7 @@ export function DownloadsScreen({
                     </div>
                     <div className="h-1 rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-white rounded-full"
+                        className={`h-full rounded-full ${failed ? 'bg-rose-400' : 'bg-white'}`}
                         style={{ width: `${Math.min(100, Math.max(2, d.percent))}%` }}
                       />
                     </div>

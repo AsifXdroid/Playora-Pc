@@ -1253,7 +1253,11 @@ async fn serve_connection(
             }
         },
     };
-    let body_len = end.saturating_sub(start) + 1;
+    let body_len = if file_len == 0 {
+        0
+    } else {
+        end.saturating_sub(start) + 1
+    };
     let mut header_str = format!(
         "{status_line}\r\nContent-Type: {mime}\r\nAccept-Ranges: bytes\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\nConnection: close\r\n"
     );
@@ -1341,14 +1345,31 @@ pub async fn start_torrent_stream(
             );
         }
     }
-    // Same season pack already streaming: switch file in-session.
-    {
+    // Same season pack already streaming: switch file in-session without
+    // holding the state mutex across the potentially long buffer wait, so
+    // `stop_torrent_stream` and status polling stay responsive.
+    let reusable = {
         let mut guard = state.torrent_stream.lock().await;
-        if let Some(sess) = guard.as_mut() {
+        if let Some(sess) = guard.as_ref() {
             if magnet_info_hash(&magnet).is_some_and(|h| h.eq_ignore_ascii_case(&sess.info_hash)) {
-                return sess.switch_file(choice, generation, duration_seconds).await;
+                guard.take()
+            } else {
+                None
             }
+        } else {
+            None
         }
+    };
+    if let Some(mut sess) = reusable {
+        let res = sess.switch_file(choice, generation, duration_seconds).await;
+        let mut guard = state.torrent_stream.lock().await;
+        if guard.is_none() && !start_cancelled(generation) {
+            *guard = Some(sess);
+        } else {
+            drop(guard);
+            sess.stop().await;
+        }
+        return res;
     }
     // Stop any active stream first (one title at a time).
     let old = {

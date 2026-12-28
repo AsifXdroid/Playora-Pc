@@ -485,6 +485,9 @@ pub async fn download_app_update(
 ) -> Result<DownloadedUpdate, String> {
     // Only allow downloads from GitHub release hosts.
     let parsed = url::Url::parse(&apk_url).map_err(|e| format!("bad update URL: {e}"))?;
+    if parsed.scheme() != "https" {
+        return Err("Refusing non-HTTPS update download URL".to_string());
+    }
     let host = parsed.host_str().unwrap_or("");
     if !is_allowed_github_download_host(host) {
         return Err(format!(
@@ -494,7 +497,12 @@ pub async fn download_app_update(
     let filename = parsed
         .path_segments()
         .and_then(|mut s| s.next_back())
-        .filter(|n| is_allowed_update_filename(n))
+        .filter(|n| {
+            !n.contains('/')
+                && !n.contains('\\')
+                && !n.contains("..")
+                && is_allowed_update_filename(n)
+        })
         .ok_or_else(|| "Update URL does not point at a supported installer package".to_string())?
         .to_string();
 
@@ -512,6 +520,9 @@ pub async fn download_app_update(
         .map_err(|e| format!("Update download failed: {e}"))?;
     if !resp.status().is_success() {
         return Err(format!("Update download failed: HTTP {}", resp.status()));
+    }
+    if resp.url().scheme() != "https" {
+        return Err("Refusing update download redirected to non-HTTPS URL".to_string());
     }
     let final_host = resp.url().host_str().unwrap_or("");
     if !is_allowed_github_download_host(final_host) {
@@ -560,6 +571,10 @@ pub async fn download_app_update(
                 return Err(format!("Bad SHA256SUMS URL: {e}"));
             }
         };
+        if parsed_sums.scheme() != "https" {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err("Refusing non-HTTPS SHA256SUMS URL".to_string());
+        }
         let shost = parsed_sums.host_str().unwrap_or("");
         if !is_allowed_github_download_host(shost) {
             let _ = tokio::fs::remove_file(&tmp_path).await;
@@ -572,6 +587,10 @@ pub async fn download_app_update(
                 return Err(format!("Failed to download SHA256SUMS: {e}"));
             }
         };
+        if sresp.url().scheme() != "https" {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err("Refusing SHA256SUMS redirected to non-HTTPS URL".to_string());
+        }
         let sfinal = sresp.url().host_str().unwrap_or("");
         if !is_allowed_github_download_host(sfinal) {
             let _ = tokio::fs::remove_file(&tmp_path).await;
@@ -630,10 +649,37 @@ pub async fn install_app_update(
     app: AppHandle,
     path: String,
 ) -> Result<InstallUpdateResult, String> {
-    let p = PathBuf::from(&path);
-    if !p.exists() {
+    let raw_path = PathBuf::from(&path);
+    if !raw_path.exists() {
         return Err("Downloaded update not found - download it again".to_string());
     }
+    let p = std::fs::canonicalize(&raw_path)
+        .map_err(|e| format!("Failed to resolve update package path: {e}"))?;
+    let fname = p
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "Invalid update package filename".to_string())?;
+    if !is_allowed_update_filename(fname) {
+        return Err(format!("Unsupported update package file: {fname}"));
+    }
+    let allowed_updates = update_cache_dir()
+        .ok()
+        .and_then(|d| std::fs::canonicalize(d).ok());
+    let allowed_previews = std::fs::canonicalize(playora_core::config::cache_dir().join("previews")).ok();
+    let in_updates = allowed_updates
+        .as_ref()
+        .map(|d| p.starts_with(d))
+        .unwrap_or(false);
+    let in_previews = cfg!(target_os = "android")
+        && allowed_previews
+            .as_ref()
+            .map(|d| p.starts_with(d))
+            .unwrap_or(false);
+    if !in_updates && !in_previews {
+        return Err("Refusing to install update package outside Playora update cache".to_string());
+    }
+    #[cfg(any(target_os = "android", target_os = "windows"))]
+    let path = p.to_string_lossy().into_owned();
 
     #[cfg(target_os = "android")]
     {

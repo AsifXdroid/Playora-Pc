@@ -50,6 +50,12 @@ export function releaseBestUrl(rel: { mirrors: { resolver_url: string }[] }): st
   return rel.mirrors[0]?.resolver_url ?? null
 }
 
+/** Match active download states from the Rust backend ("Preparing", "Waiting", "Downloading") case-insensitively. */
+export function isActiveDownloadStatus(status: string): boolean {
+  const s = status.trim().toLowerCase()
+  return s === 'downloading' || s === 'preparing' || s === 'waiting' || s === 'queued'
+}
+
 export function formatSpeed(bps: number): string {
   if (!bps || bps <= 0) return '0 B/s'
   if (bps < 1024) return `${bps} B/s`

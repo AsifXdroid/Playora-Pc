@@ -59,15 +59,19 @@ pub fn parse_duration_seconds(raw: &str) -> Option<u64> {
         let secs = parts.next()?.trim().parse::<u64>().ok()?;
         let mins = parts.next().and_then(|s| s.trim().parse::<u64>().ok()).unwrap_or(0);
         let hrs = parts.next().and_then(|s| s.trim().parse::<u64>().ok()).unwrap_or(0);
-        return Some(hrs * 3600 + mins * 60 + secs);
+        return Some(
+            hrs.saturating_mul(3600)
+                .saturating_add(mins.saturating_mul(60))
+                .saturating_add(secs),
+        );
     }
     let digits: String = trimmed.chars().take_while(|c| c.is_ascii_digit()).collect();
     let val = digits.parse::<u64>().ok()?;
     let lower = trimmed.to_ascii_lowercase();
     if lower.contains('h') {
-        Some(val * 3600)
+        Some(val.saturating_mul(3600))
     } else if lower.contains('m') || val < 600 {
-        Some(val * 60)
+        Some(val.saturating_mul(60))
     } else {
         Some(val)
     }

@@ -23,6 +23,7 @@ import {
   getPlayerPrefs,
   getSettings,
   getSourceHealth,
+  getTorrentStreamStatus,
   installAddonPreset,
   isTauriRuntime,
   openInFolder,
@@ -76,6 +77,7 @@ import {
   PC_ANIME_SNAPSHOT_KEY,
   PC_BROWSE_SNAPSHOT_KEY,
   SNAPSHOT_MAX_AGE_MS,
+  isActiveDownloadStatus,
   isMagnetUrl,
   isSeriesMedia,
   releaseBestUrl,
@@ -142,6 +144,11 @@ export default function App() {
     setToast(msg)
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2800)
+  }, [])
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
+    }
   }, [])
 
   // Catalog
@@ -351,6 +358,25 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [inTauri, tab])
 
+  // Poll live torrent status & elapsed timer while searching/buffering in background
+  useEffect(() => {
+    if (!inTauri || !bgTorrent || bgTorrent.ready) return
+    const startedAt = Date.now()
+    torrentProgressStore.setElapsed(0)
+    const elapsedId = window.setInterval(() => {
+      torrentProgressStore.setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+    const statusId = window.setInterval(() => {
+      void getTorrentStreamStatus()
+        .then((st) => torrentProgressStore.setStatus(st))
+        .catch(() => {})
+    }, 1200)
+    return () => {
+      window.clearInterval(elapsedId)
+      window.clearInterval(statusId)
+    }
+  }, [inTauri, bgTorrent?.ready, bgTorrent?.subjectId, bgTorrent?.season, bgTorrent?.episode])
+
   // Hover prefetch
   const handlePrefetch = useCallback(
     (item: CatalogItem) => {
@@ -496,16 +522,25 @@ export default function App() {
 
   // Play handler (inbuilt mpv or external mpv/VLC + background torrent)
   const handlePlay = useCallback(
-    async (pickedRelease?: Release, playerOverride?: string) => {
+    async (
+      pickedRelease?: Release,
+      playerOverride?: string,
+      epOverride?: { season: number; episode: number; streams?: StreamsResponse | null },
+    ) => {
       if (!selectedItem || !inTauri) return
-      let activeStreams = streams
+      let activeStreams = epOverride?.streams ?? streams
       const pickFrom = (list: Release[]) =>
         pickBestRelease(withoutPreviews(list), {
           hasCaptions: (activeStreams?.subtitles?.length ?? 0) > 0,
         }) ?? undefined
       let release = pickedRelease ?? (activeStreams ? pickFrom(activeStreams.releases) : undefined)
       if (!release) {
-        activeStreams = await loadStreams()
+        activeStreams = await loadStreams(
+          selectedItem,
+          details,
+          epOverride?.season,
+          epOverride?.episode,
+        )
         release = activeStreams ? pickFrom(activeStreams.releases) : undefined
       }
       if (!release) {
@@ -514,10 +549,11 @@ export default function App() {
       }
       const rawUrl = releaseBestUrl(release)
       const isSeries = isSeriesMedia(details, selectedItem)
-      const se = isSeries ? Math.max(1, selectedSeason) : 0
-      const ep = isSeries ? Math.max(1, selectedEpisode) : 0
+      const se = isSeries ? Math.max(1, epOverride?.season ?? selectedSeason) : 0
+      const ep = isSeries ? Math.max(1, epOverride?.episode ?? selectedEpisode) : 0
+      const activeSubjectId = details?.id.value ?? selectedItem.id.value
       const hist = history.find(
-        (h) => h.subject_id === selectedItem.id.value && h.season === se && h.episode === ep,
+        (h) => h.subject_id === activeSubjectId && h.season === se && h.episode === ep,
       )
       const targetPlayer = playerOverride ?? settings?.default_player ?? 'builtin'
 
@@ -664,6 +700,9 @@ export default function App() {
           episode: isSeries ? Math.max(1, episode) : 0,
           release: rel,
           cover_url: details?.poster_url ?? selectedItem.poster_url,
+          subject_id: details?.id.value ?? selectedItem.id.value,
+          year: details?.year ?? selectedItem.year,
+          media_type: details?.media_type ?? selectedItem.media_type,
         })
         showToast('Added to Downloads')
         void getDownloads().then(setDownloads).catch(() => {})
@@ -714,6 +753,9 @@ export default function App() {
             episode: ep.number,
             release: match,
             cover_url: details?.poster_url ?? selectedItem.poster_url,
+            subject_id: details?.id.value ?? selectedItem.id.value,
+            year: details?.year ?? selectedItem.year,
+            media_type: details?.media_type ?? selectedItem.media_type,
           })
           started++
         } catch {
@@ -733,9 +775,7 @@ export default function App() {
     return browseItems
   }, [browseFilter, browseItems, animeItems])
 
-  const activeDownloads = downloads.filter(
-    (d) => d.status === 'downloading' || d.status === 'queued',
-  ).length
+  const activeDownloads = downloads.filter((d) => isActiveDownloadStatus(d.status)).length
 
   const savedIds = useMemo(() => new Set(favorites.map((f) => f.subject_id)), [favorites])
 
@@ -781,6 +821,7 @@ export default function App() {
               setSelectedEpisode(ep)
               setStreams(null)
               setAlternatives([])
+              setSelectedSubtitleUrl(null)
               void loadStreams(selectedItem, details, se, ep)
             }}
             onToggleFavorite={() => void handleToggleFavorite()}
@@ -949,15 +990,54 @@ export default function App() {
       />
 
       {/* Unified Inbuilt PC Player Overlay (Linux GLArea / Windows mpv_win) */}
-      {playerPayload && (
-        <PcPlayerOverlay
-          payload={playerPayload}
-          onClose={() => {
-            setPlayerPayload(null)
-            void refreshLibrary()
-          }}
-        />
-      )}
+      {playerPayload && (() => {
+        const flatEps =
+          details?.seasons.flatMap((s) =>
+            s.episodes.map((ep) => ({ season: s.number, episode: ep.number })),
+          ) ?? []
+        const curIdx = flatEps.findIndex(
+          (e) => e.season === playerPayload.season && e.episode === playerPayload.episode,
+        )
+        const prevEp = curIdx > 0 ? flatEps[curIdx - 1] : null
+        const nextEp = curIdx >= 0 && curIdx < flatEps.length - 1 ? flatEps[curIdx + 1] : null
+        const jumpToEpisode = (targetEp: { season: number; episode: number }) => {
+          if (!selectedItem) return
+          setSelectedSeason(targetEp.season)
+          setSelectedEpisode(targetEp.episode)
+          setSelectedSubtitleUrl(null)
+          showToast(`Loading S${targetEp.season} E${targetEp.episode}…`)
+          void loadStreams(selectedItem, details, targetEp.season, targetEp.episode).then((res) => {
+            const best = res
+              ? pickBestRelease(withoutPreviews(res.releases), {
+                  hasCaptions: (res.subtitles?.length ?? 0) > 0,
+                })
+              : null
+            if (!best) {
+              showToast(`No stream found for S${targetEp.season} E${targetEp.episode}`)
+              return
+            }
+            if (isMagnetUrl(releaseBestUrl(best))) {
+              setPlayerPayload(null)
+            }
+            void handlePlay(best, 'builtin', {
+              season: targetEp.season,
+              episode: targetEp.episode,
+              streams: res,
+            })
+          })
+        }
+        return (
+          <PcPlayerOverlay
+            payload={playerPayload}
+            onClose={() => {
+              setPlayerPayload(null)
+              void refreshLibrary()
+            }}
+            onPrevEpisode={prevEp ? () => jumpToEpisode(prevEp) : undefined}
+            onNextEpisode={nextEp ? () => jumpToEpisode(nextEp) : undefined}
+          />
+        )
+      })()}
 
       {/* Background Torrent Finding-Peers Pill */}
       {bgTorrent && !playerPayload && (
@@ -1014,7 +1094,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed top-4 right-5 z-50 px-4 py-2 rounded-full bg-[#151822] border border-white/15 text-xs font-medium text-white shadow-2xl"
+          className="pc-modal-enter fixed top-5 right-6 z-50 px-4 py-2 rounded-full bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white shadow-2xl"
         >
           {toast}
         </div>

@@ -14,7 +14,7 @@
 import { Captions, Check, ChevronDown, Download, Loader2, Star, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatBytes, type ProviderKind, type Release } from '../../api/moviebox'
-import { isHindi, rankReleases, type RankedRelease } from '../smartPick'
+import { isDownloadableRelease, isHindi, rankReleases, type RankedRelease } from '../smartPick'
 import { providerLabel } from '../types'
 
 export interface ProviderGroup {
@@ -368,16 +368,33 @@ export function SourceFolding({
             )}
           </span>
         </button>
-        {onDownloadRelease && (
-          <button
-            type="button"
-            onClick={() => onDownloadRelease(rel)}
-            aria-label="Download this source"
-            className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-200 shrink-0 self-center"
-          >
-            <Download className="w-4 h-4" />
-          </button>
-        )}
+        {onDownloadRelease && (() => {
+          const downloadable = isDownloadableRelease(rel)
+          return (
+            <button
+              type="button"
+              disabled={!downloadable}
+              onClick={() => onDownloadRelease(rel)}
+              title={
+                downloadable
+                  ? 'Download this source'
+                  : 'Streaming manifest (HLS/DASH) cannot be downloaded'
+              }
+              aria-label={
+                downloadable
+                  ? 'Download this source'
+                  : 'Streaming source cannot be downloaded'
+              }
+              className={`w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0 self-center transition-colors ${
+                downloadable
+                  ? 'text-zinc-200 hover:bg-white/[0.16]'
+                  : 'text-zinc-600 opacity-40 cursor-not-allowed'
+              }`}
+            >
+              <Download className="w-4 h-4" />
+            </button>
+          )
+        })()}
       </div>
     )
   }
@@ -399,12 +416,12 @@ export function SourceFolding({
         const range = sizeRange(g.ranked)
         const bestQuality = g.ranked[0] ? qualityLabel(g.ranked[0].release) : null
         return (
-          <div key={g.provider} className="rounded-2xl border border-white/[0.08] overflow-hidden">
+          <div key={g.provider} className="rounded-2xl border border-[var(--pc-border)] overflow-hidden bg-[var(--pc-surface)]">
             <button
               type="button"
               onClick={() => setOpenProvider(open ? null : g.provider)}
               aria-expanded={open}
-              className="w-full px-3.5 py-3 flex items-center gap-2.5 bg-white/[0.04] text-left"
+              className="w-full px-3.5 py-3 flex items-center gap-2.5 bg-white/[0.03] hover:bg-white/[0.07] transition-colors duration-150 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-white">
@@ -438,16 +455,16 @@ export function SourceFolding({
                 )}
               </span>
               {g.ranked.length > 0 && (
-                <span className="h-6 min-w-6 px-2 rounded-full bg-white/[0.10] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                <span className="h-6 min-w-6 px-2 rounded-full bg-white/[0.10] text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">
                   {g.ranked.length}
                 </span>
               )}
               <ChevronDown
-                className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+                className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
               />
             </button>
             {open && (
-              <div className="p-2.5 space-y-2">
+              <div className="p-2.5 space-y-2 border-t border-[var(--pc-border)]">
                 {g.state === 'checking' && g.ranked.length === 0 && (
                   <p className="py-3 text-center text-xs text-zinc-500">Checking this provider…</p>
                 )}
@@ -461,7 +478,7 @@ export function SourceFolding({
                   <button
                     type="button"
                     onClick={() => setShowAll((s) => toggleIn(s, g.provider))}
-                    className="w-full h-9 rounded-xl bg-white/[0.06] text-xs font-medium text-zinc-200"
+                    className="w-full h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-medium text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     {showAll.has(g.provider)
                       ? 'Show fewer'
@@ -472,7 +489,7 @@ export function SourceFolding({
                   <button
                     type="button"
                     onClick={() => setShowHuge((s) => toggleIn(s, g.provider))}
-                    className="w-full h-9 rounded-xl bg-white/[0.04] text-xs text-zinc-400"
+                    className="w-full h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs text-zinc-400 hover:text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     {showHuge.has(g.provider)
                       ? 'Hide larger files'

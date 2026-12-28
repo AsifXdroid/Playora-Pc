@@ -61,11 +61,16 @@ export function PcPlayerOverlay({
   const [aspect, setAspect] = useState<AspectMode>('contain')
   const [color, setColor] = useState({ brightness: 100, contrast: 100, saturation: 100 })
   const [hud, setHud] = useState<string | null>(null)
+  const [scrubPos, setScrubPos] = useState<number | null>(null)
   const hideTimerRef = useRef<number | null>(null)
   const hudTimerRef = useRef<number | null>(null)
   const lastSaveRef = useRef(0)
   const posRef = useRef(0)
   const durRef = useRef(0)
+  const mpvRef = useRef<BuiltinMpvState | null>(null)
+  const trackMenuRef = useRef<'audio' | 'sub' | 'speed' | 'picture' | null>(null)
+  mpvRef.current = mpv
+  trackMenuRef.current = trackMenu
 
   const flashHud = (label: string) => {
     setHud(label)
@@ -77,46 +82,56 @@ export function PcPlayerOverlay({
     setControlsVisible(true)
     if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current)
     hideTimerRef.current = window.setTimeout(() => {
-      if (!trackMenu) setControlsVisible(false)
+      if (!trackMenuRef.current) setControlsVisible(false)
     }, 3200)
   }
 
-  // Poll inbuilt mpv state (Linux libmpv or Windows mpv_win IPC)
+  // Keep fullscreen icon synchronized with Esc / OS fullscreen exits
   useEffect(() => {
-    if (payload.backend === 'html5') return
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onFs)
+    return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [])
+
+  // Poll inbuilt mpv state (Linux libmpv or Windows mpv_win IPC) & save progress (including HTML5 fallback on unmount)
+  useEffect(() => {
+    const isHtml5 = payload.backend === 'html5'
     const isTransparentLinux = payload.backend === 'libmpv'
     if (isTransparentLinux) {
       document.documentElement.classList.add('mpv-active')
     }
-    const tick = window.setInterval(() => {
-      void builtinMpvState()
-        .then((st) => {
-          setMpv(st)
-          posRef.current = st.position
-          durRef.current = st.duration
-          const now = Date.now()
-          if (
-            st.active &&
-            st.duration > 0 &&
-            payload.subject_id &&
-            now - lastSaveRef.current > 5000
-          ) {
-            lastSaveRef.current = now
-            void saveWatchProgress(
-              payload.provider,
-              payload.subject_id,
-              payload.season,
-              payload.episode,
-              Math.floor(st.position),
-              Math.floor(st.duration),
-              payload.title,
-            ).catch(() => {})
-          }
-        })
-        .catch(() => {})
-    }, 450)
+    const tick = isHtml5
+      ? null
+      : window.setInterval(() => {
+          void builtinMpvState()
+            .then((st) => {
+              setMpv(st)
+              posRef.current = st.position
+              durRef.current = st.duration
+              const now = Date.now()
+              if (
+                st.active &&
+                st.duration > 0 &&
+                payload.subject_id &&
+                now - lastSaveRef.current > 5000
+              ) {
+                lastSaveRef.current = now
+                void saveWatchProgress(
+                  payload.provider,
+                  payload.subject_id,
+                  payload.season,
+                  payload.episode,
+                  Math.floor(st.position),
+                  Math.floor(st.duration),
+                  payload.title,
+                ).catch(() => {})
+              }
+            })
+            .catch(() => {})
+        }, 450)
     return () => {
-      window.clearInterval(tick)
+      if (tick !== null) window.clearInterval(tick)
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current)
       if (hudTimerRef.current !== null) window.clearTimeout(hudTimerRef.current)
       document.documentElement.classList.remove('mpv-active')
       if (payload.subject_id && posRef.current > 2 && durRef.current > 0) {
@@ -138,11 +153,13 @@ export function PcPlayerOverlay({
   }
 
   const cycleAspect = () => {
-    const idx = ASPECTS.findIndex((a) => a.id === aspect)
-    const next = ASPECTS[(idx + 1) % ASPECTS.length]
-    setAspect(next.id)
-    send('set_aspect', next.id)
-    flashHud(`Aspect: ${next.label}`)
+    setAspect((cur) => {
+      const idx = ASPECTS.findIndex((a) => a.id === cur)
+      const next = ASPECTS[(idx + 1) % ASPECTS.length]
+      send('set_aspect', next.id)
+      flashHud(`Aspect: ${next.label}`)
+      return next.id
+    })
   }
 
   const updateColor = (patch: Partial<typeof color>) => {
@@ -162,23 +179,29 @@ export function PcPlayerOverlay({
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {})
-      setIsFullscreen(false)
     } else {
       void document.documentElement.requestFullscreen().catch(() => {})
-      setIsFullscreen(true)
     }
   }
 
-  // Full PC keyboard shortcuts
+  const onNextRef = useRef(onNextEpisode)
+  const onPrevRef = useRef(onPrevEpisode)
+  const closeRef = useRef(closePlayer)
+  onNextRef.current = onNextEpisode
+  onPrevRef.current = onPrevEpisode
+  closeRef.current = closePlayer
+
+  // Full PC keyboard shortcuts (attached once per backend session via refs)
   useEffect(() => {
     if (payload.backend === 'html5') return
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const curMpv = mpvRef.current
       wakeControls()
       if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
         e.preventDefault()
         send('toggle_pause')
-        flashHud(mpv?.paused ? 'Playing' : 'Paused')
+        flashHud(curMpv?.paused ? 'Playing' : 'Paused')
       } else if (e.key === 'ArrowRight') {
         e.preventDefault()
         send('seek_relative', 10)
@@ -189,16 +212,16 @@ export function PcPlayerOverlay({
         flashHud('-10s')
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
-        const v = Math.min(150, Math.round((mpv?.volume ?? 100) + 5))
+        const v = Math.min(150, Math.round((curMpv?.volume ?? 100) + 5))
         send('set_volume', v)
         flashHud(`Volume ${v}%`)
       } else if (e.key === 'ArrowDown') {
         e.preventDefault()
-        const v = Math.max(0, Math.round((mpv?.volume ?? 100) - 5))
+        const v = Math.max(0, Math.round((curMpv?.volume ?? 100) - 5))
         send('set_volume', v)
         flashHud(`Volume ${v}%`)
       } else if (e.key.toLowerCase() === 'm') {
-        const nextMute = !(mpv?.muted ?? false)
+        const nextMute = !(curMpv?.muted ?? false)
         send('set_mute', nextMute)
         flashHud(nextMute ? 'Muted' : 'Unmuted')
       } else if (e.key.toLowerCase() === 'f') {
@@ -206,24 +229,25 @@ export function PcPlayerOverlay({
       } else if (e.key.toLowerCase() === 'a') {
         cycleAspect()
       } else if (e.key.toLowerCase() === 's') {
-        const nextVis = !(mpv?.sub_visible ?? true)
+        const nextVis = !(curMpv?.sub_visible ?? true)
         send('set_sub_visible', nextVis)
         flashHud(nextVis ? 'Subtitles On' : 'Subtitles Off')
-      } else if (e.key.toLowerCase() === 'n' && onNextEpisode) {
-        onNextEpisode()
-      } else if (e.key.toLowerCase() === 'p' && onPrevEpisode) {
-        onPrevEpisode()
+      } else if (e.key.toLowerCase() === 'n' && onNextRef.current) {
+        onNextRef.current()
+      } else if (e.key.toLowerCase() === 'p' && onPrevRef.current) {
+        onPrevRef.current()
       } else if (e.key === 'Escape') {
-        if (trackMenu) setTrackMenu(null)
+        if (trackMenuRef.current) setTrackMenu(null)
         else if (document.fullscreenElement) void document.exitFullscreen()
-        else closePlayer()
+        else closeRef.current()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payload.backend])
 
-  const position = mpv?.position ?? 0
+  const position = scrubPos ?? mpv?.position ?? 0
   const duration = mpv?.duration ?? 0
   const pct = duration > 0 ? Math.min(100, (position / duration) * 100) : 0
   const isExternalWin = payload.backend === 'mpv-win'
@@ -238,6 +262,7 @@ export function PcPlayerOverlay({
             onClick={closePlayer}
             className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
             title="Close player (Esc)"
+            aria-label="Close player"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -258,6 +283,19 @@ export function PcPlayerOverlay({
           onTimeUpdate={(e) => {
             posRef.current = e.currentTarget.currentTime
             durRef.current = e.currentTarget.duration || 0
+            const now = Date.now()
+            if (payload.subject_id && durRef.current > 0 && now - lastSaveRef.current > 5000) {
+              lastSaveRef.current = now
+              void saveWatchProgress(
+                payload.provider,
+                payload.subject_id,
+                payload.season,
+                payload.episode,
+                Math.floor(posRef.current),
+                Math.floor(durRef.current),
+                payload.title,
+              ).catch(() => {})
+            }
           }}
         />
       </div>
@@ -313,10 +351,15 @@ export function PcPlayerOverlay({
         )}
       </div>
 
-      {/* Center feedback HUD / Windows host hint */}
+      {/* Center feedback HUD / error / Windows host hint */}
       <div className="flex flex-col items-center justify-center gap-3 pointer-events-none px-6">
+        {mpv?.error && (
+          <div className="px-4 py-2 rounded-xl bg-[#1a0d12]/95 border border-rose-400/35 text-xs font-medium text-rose-100 max-w-md text-center shadow-xl">
+            {mpv.error}
+          </div>
+        )}
         {hud && (
-          <div className="px-4 py-2 rounded-full bg-black/75 border border-white/15 text-sm font-medium text-white backdrop-blur-md">
+          <div className="px-4 py-2 rounded-full bg-[#0e1016]/92 border border-[var(--pc-border-strong)] text-sm font-medium text-white shadow-lg">
             {hud}
           </div>
         )}
@@ -339,7 +382,7 @@ export function PcPlayerOverlay({
       >
         {/* Track / Speed / Picture popovers */}
         {trackMenu && (
-          <div className="absolute right-6 bottom-24 w-72 max-h-72 overflow-y-auto rounded-2xl bg-[#101219]/95 border border-white/15 p-3 space-y-2 shadow-2xl backdrop-blur-xl">
+          <div className="pc-modal-enter absolute right-6 bottom-24 w-72 max-h-72 overflow-y-auto rounded-2xl bg-[#0e1016]/96 border border-[var(--pc-border-strong)] p-3 space-y-2 shadow-2xl">
             {trackMenu === 'speed' &&
               SPEEDS.map((s) => (
                 <button
@@ -478,7 +521,16 @@ export function PcPlayerOverlay({
             max={Math.max(1, duration)}
             step={0.5}
             value={position}
-            onChange={(e) => send('seek', Number(e.target.value))}
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              setScrubPos(v)
+              send('seek', v)
+            }}
+            onPointerUp={() => setScrubPos(null)}
+            onMouseUp={() => setScrubPos(null)}
+            onKeyUp={() => setScrubPos(null)}
+            onBlur={() => setScrubPos(null)}
+            aria-label="Seek position"
             className="flex-1 h-1.5 accent-white cursor-pointer"
             style={{
               background: `linear-gradient(to right, #ffffff ${pct}%, rgba(255,255,255,0.22) ${pct}%)`,

@@ -213,13 +213,26 @@ fn is_flatpak_executable(executable: &str) -> bool {
 
 fn build_player_process_command(executable: &str) -> Command {
     if let Some(rest) = executable.strip_prefix("flatpak run ") {
+        let tokens: Vec<&str> = rest.split_whitespace().collect();
+        let valid = match tokens.as_slice() {
+            [app_id] => matches!(*app_id, "io.mpv.Mpv" | "org.videolan.VLC"),
+            [scope, app_id] => {
+                matches!(*scope, "--user" | "--system")
+                    && matches!(*app_id, "io.mpv.Mpv" | "org.videolan.VLC")
+            }
+            _ => false,
+        };
+        if !valid {
+            // Refuse arbitrary flags or unknown Flatpak app IDs.
+            return Command::new(executable);
+        }
         let mut cmd = Command::new("flatpak");
         cmd.arg("run")
             .arg("--file-forwarding")
             .arg("--filesystem=xdg-cache/playora:ro")
             .arg("--filesystem=xdg-data/playora")
             .arg("--filesystem=/tmp:ro")
-            .args(rest.split_whitespace());
+            .args(tokens);
         cmd
     } else if executable.contains("/flatpak/exports/bin/") {
         let app_id = executable.rsplit('/').next().unwrap_or(executable);
@@ -596,17 +609,20 @@ fn mpv_command_impl(
 
     if !headers.is_empty() {
         for (name, value) in headers {
+            let clean_val = value.replace(['\r', '\n', '\0'], "");
             if name.eq_ignore_ascii_case("user-agent") {
-                command.arg(format!("{prefix}user-agent={value}"));
+                command.arg(format!("{prefix}user-agent={clean_val}"));
             } else if name.eq_ignore_ascii_case("referer") {
-                command.arg(format!("{prefix}referrer={value}"));
+                command.arg(format!("{prefix}referrer={clean_val}"));
             }
         }
         for (name, value) in headers {
             if !name.eq_ignore_ascii_case("user-agent") && !name.eq_ignore_ascii_case("referer") {
-                command.arg(format!("{prefix}http-header-fields={name}: {value}"));
+                let clean_name = name.replace(['\r', '\n', '\0'], "");
+                let clean_val = value.replace(['\r', '\n', '\0'], "");
+                command.arg(format!("{prefix}http-header-fields={clean_name}: {clean_val}"));
                 command.arg(format!(
-                    "{prefix}ytdl-raw-options-append=add-header={name}:{value}"
+                    "{prefix}ytdl-raw-options-append=add-header={clean_name}:{clean_val}"
                 ));
             }
         }
@@ -627,7 +643,7 @@ fn mpv_command_impl(
     if is_flatpak_executable(&executable) && (url.starts_with('/') || url.starts_with("file://")) {
         command.arg("@@").arg(url).arg("@@");
     } else {
-        command.arg(url);
+        command.arg("--").arg(url);
     }
     command
 }
@@ -721,7 +737,7 @@ fn iina_command(
         }
         Some(IinaResolution::AppFallback) => {
             let mut c = Command::new("open");
-            c.arg("-a").arg("IINA").arg(url);
+            c.arg("-a").arg("IINA").arg("--").arg(url);
             return c;
         }
         None => Command::new("iina"),
@@ -794,10 +810,11 @@ fn vlc_command(
     }
 
     for (name, value) in headers {
+        let clean_val = value.replace(['\r', '\n', '\0'], "");
         if name.eq_ignore_ascii_case("referer") {
-            command.arg(format!("--http-referrer={value}"));
+            command.arg(format!("--http-referrer={clean_val}"));
         } else if name.eq_ignore_ascii_case("user-agent") {
-            command.arg(format!("--http-user-agent={value}"));
+            command.arg(format!("--http-user-agent={clean_val}"));
         }
     }
     if let Some(subtitle) = subtitle {
@@ -808,7 +825,7 @@ fn vlc_command(
     if is_flatpak_executable(&executable) && (url.starts_with('/') || url.starts_with("file://")) {
         command.arg("@@").arg(url).arg("@@");
     } else {
-        command.arg(url);
+        command.arg("--").arg(url);
     }
     command
 }

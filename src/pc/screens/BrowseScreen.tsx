@@ -40,21 +40,21 @@ export function BrowseScreen({
   onCancelPrefetch,
 }: BrowseScreenProps) {
   return (
-    <div className="min-h-full bg-[#07080b] pl-[88px] pr-8 py-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pl-[88px] pr-8 py-7 space-y-6">
+      <div className="min-h-[42px] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-white">Browse</h1>
-          <span className="text-xs text-zinc-500">{items.length} titles</span>
+          <span className="text-xs text-zinc-500 tabular-nums">{items.length} titles</span>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="bg-[#11131a] border border-white/[0.08] p-1 rounded-full flex items-center gap-1">
+          <div className="bg-[var(--pc-surface)] border border-[var(--pc-border)] p-1 rounded-full flex items-center gap-1">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => onFilterChange(f.id)}
-                className={`h-8 px-4 rounded-full text-xs font-medium transition-colors ${
+                className={`h-8 px-4 rounded-full text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   filter === f.id
                     ? 'bg-white text-[#07080b]'
                     : 'text-zinc-400 hover:text-white'
@@ -69,7 +69,8 @@ export function BrowseScreen({
             onClick={onRefresh}
             disabled={loading}
             title="Refresh"
-            className="w-9 h-9 rounded-full bg-[#11131a] border border-white/[0.08] flex items-center justify-center text-zinc-300 hover:text-white disabled:opacity-40"
+            aria-label="Refresh catalog"
+            className="w-9 h-9 rounded-full bg-[var(--pc-surface)] hover:bg-[var(--pc-surface-hover)] border border-[var(--pc-border)] flex items-center justify-center text-zinc-300 hover:text-white disabled:opacity-40 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -77,7 +78,7 @@ export function BrowseScreen({
       </div>
 
       {notice && items.length === 0 && (
-        <div className="p-4 rounded-2xl bg-[#11131a] border border-white/[0.08] text-sm text-zinc-400">
+        <div className="p-4 rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] text-sm text-zinc-400">
           {notice}
         </div>
       )}
@@ -85,7 +86,7 @@ export function BrowseScreen({
       {loading && items.length === 0 ? (
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="aspect-2/3 rounded-2xl bg-[#11131a] border border-white/[0.05]" />
+            <div key={i} className="aspect-2/3 rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)]" />
           ))}
         </div>
       ) : items.length === 0 ? (
@@ -112,7 +113,7 @@ export function BrowseScreen({
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="h-10 px-7 rounded-full bg-[#12141c] hover:bg-[#1a1d28] border border-white/10 text-xs font-medium text-zinc-200 disabled:opacity-50"
+            className="h-10 px-7 rounded-full bg-[var(--pc-surface-raised)] hover:bg-[var(--pc-surface-hover)] border border-[var(--pc-border-strong)] text-xs font-medium text-zinc-200 disabled:opacity-50 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             {loadingMore ? 'Loading…' : 'Load more'}
           </button>

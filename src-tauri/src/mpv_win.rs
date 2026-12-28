@@ -92,7 +92,9 @@ pub fn is_available(app: &tauri::AppHandle) -> bool {
 pub fn play(app: &tauri::AppHandle, req: MpvWinPlayRequest) -> Result<(), String> {
     let _ = stop();
     let mpv = find_mpv(Some(app)).ok_or_else(|| "mpv.exe not found".to_string())?;
-    let pipe = format!(r"\\.\pipe\playora-mpv-{}", std::process::id());
+    static PIPE_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let seq = PIPE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let pipe = format!(r"\\.\pipe\playora-mpv-{}-{seq}", std::process::id());
 
     let mut cmd = Command::new(&mpv);
     cmd.arg("--no-terminal")
