@@ -866,11 +866,13 @@ html.mpv-active #root {
 }
 
 /* ============================================================================
-   Playora PC — Six-Pillar Design System Tokens
-   Consolidated dark color blocking, surface hierarchy, border contrast,
-   and lightweight compositor-only motion for Hyprland/Wayland & Windows.
+   Playora PC — Transitions.dev Motion System & Surface Tokens
+   Official Transitions.dev motion scale (--duration-*, --ease-*, --distance-*,
+   --scale-*) tuned for Hyprland/Wayland (WebKitGTK) and Windows (WebView2).
+   Zero live backdrop-filter; compositor-first transform / scale / opacity.
    ============================================================================ */
 :root {
+  /* Surface & color-blocking tokens */
   --pc-canvas: #07080b;
   --pc-rail: #0a0c12;
   --pc-stage: #0b0d14;
@@ -879,15 +881,83 @@ html.mpv-active #root {
   --pc-surface-hover: #1b1f2b;
   --pc-border: rgba(255, 255, 255, 0.08);
   --pc-border-strong: rgba(255, 255, 255, 0.16);
-  --pc-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --pc-dur-fast: 160ms;
-  --pc-dur-base: 220ms;
+
+  /* Transitions.dev primitive motion tokens */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+  --scale-tiny: 0.99;
+
+  /* Semantic aliases (kept for compatibility with existing classes) */
+  --pc-ease: var(--ease-smooth-out);
+  --pc-dur-fast: var(--duration-quick);
+  --pc-dur-base: var(--duration-fast);
+
+  /* Recipe variables */
+  --dropdown-open-dur: var(--duration-fast);
+  --dropdown-close-dur: var(--duration-quick);
+  --dropdown-pre-scale: var(--scale-medium);
+  --dropdown-closing-scale: var(--scale-tiny);
+  --dropdown-ease: var(--ease-smooth-out);
+
+  --modal-open-dur: var(--duration-fast);
+  --modal-close-dur: var(--duration-quick);
+  --modal-scale: var(--scale-large);
+  --modal-scale-close: var(--scale-large);
+  --modal-ease: var(--ease-smooth-out);
+
+  --acc-expand: var(--duration-fast);
+  --acc-collapse: var(--duration-fast);
+  --acc-chevron: var(--duration-fast);
+  --acc-ease: var(--ease-smooth-out);
+
+  --toast-open: var(--duration-medium);
+  --toast-close: var(--duration-fast);
+  --toast-distance: var(--distance-medium);
+  --toast-scale: var(--scale-medium);
+  --toast-ease: var(--ease-smooth-out);
+
+  --progress-dur: var(--duration-slow);
+  --progress-ease: var(--ease-smooth-out);
+
+  --press-hover-in: 120ms;
+  --press-hover-out: 200ms;
+  --press-dur: var(--duration-micro);
+  --press-release: var(--duration-quick);
+  --press-scale: var(--scale-medium);
+  --press-icon-scale: 0.95;
+  --press-ease: var(--ease-smooth-out);
+
+  --tt-in-dur: var(--duration-quick);
+  --tt-out-dur: 50ms;
+  --tt-scale: var(--scale-small);
+  --tt-delay: var(--duration-micro);
+  --tt-ease: var(--ease-out);
 }
 
+/* Page navigation enter */
 @keyframes pcPageEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(var(--distance-base));
   }
   to {
     opacity: 1;
@@ -896,13 +966,14 @@ html.mpv-active #root {
 }
 
 .pc-page-enter {
-  animation: pcPageEnter var(--pc-dur-base) var(--pc-ease) both;
+  animation: pcPageEnter var(--duration-fast) var(--ease-smooth-out) both;
 }
 
+/* Legacy modal enter helper */
 @keyframes pcModalEnter {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(var(--distance-base)) scale(var(--scale-large));
   }
   to {
     opacity: 1;
@@ -911,13 +982,206 @@ html.mpv-active #root {
 }
 
 .pc-modal-enter {
-  animation: pcModalEnter var(--pc-dur-fast) var(--pc-ease) both;
+  animation: pcModalEnter var(--duration-fast) var(--ease-smooth-out) both;
 }
 
+/* Transitions.dev: Menu dropdown (origin-aware, asymmetric open/close) */
+.t-dropdown {
+  transform-origin: bottom right;
+  transform: scale(var(--dropdown-pre-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dropdown-open-dur) var(--dropdown-ease),
+    opacity var(--dropdown-open-dur) var(--dropdown-ease);
+  will-change: transform, opacity;
+}
+.t-dropdown[data-origin="top-left"] { transform-origin: top left; }
+.t-dropdown[data-origin="top-right"] { transform-origin: top right; }
+.t-dropdown[data-origin="top-center"] { transform-origin: top center; }
+.t-dropdown[data-origin="bottom-left"] { transform-origin: bottom left; }
+.t-dropdown[data-origin="bottom-center"] { transform-origin: bottom center; }
+.t-dropdown[data-origin="bottom-right"] { transform-origin: bottom right; }
+.t-dropdown.is-open {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-dropdown.is-closing {
+  transform: scale(var(--dropdown-closing-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dropdown-close-dur) var(--dropdown-ease),
+    opacity var(--dropdown-close-dur) var(--dropdown-ease);
+}
+
+/* Transitions.dev: Modal open / close (asymmetric 250ms in / 150ms out) */
+.t-modal-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--modal-open-dur) var(--modal-ease);
+}
+.t-modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-modal-backdrop.is-closing {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--modal-close-dur) var(--modal-ease);
+}
+.t-modal {
+  transform-origin: center;
+  transform: translateY(var(--distance-base)) scale(var(--modal-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--modal-open-dur) var(--modal-ease),
+    opacity var(--modal-open-dur) var(--modal-ease);
+  will-change: transform, opacity;
+}
+.t-modal.is-open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-modal.is-closing {
+  transform: translateY(var(--distance-micro)) scale(var(--modal-scale-close));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--modal-close-dur) var(--modal-ease),
+    opacity var(--modal-close-dur) var(--modal-ease);
+}
+
+/* Transitions.dev: Accordion expand (grid-rows 0fr <-> 1fr, no JS measure) */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+  transition: opacity var(--acc-expand) var(--acc-ease);
+}
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--acc-chevron) var(--acc-ease);
+}
+.t-acc-chevron path {
+  vector-effect: non-scaling-stroke;
+}
+.t-acc[data-open="true"] .t-acc-chevron {
+  transform: scaleY(-1);
+}
+
+/* Transitions.dev: Toast open / close (slower in 350ms, faster out 250ms) */
+.t-toast {
+  opacity: 0;
+  transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition:
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease);
+}
+.t-toast.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  transition:
+    opacity var(--toast-open) var(--toast-ease),
+    transform var(--toast-open) var(--toast-ease);
+}
+
+/* Transitions.dev: Determinate progress bar (GPU scaleX, no width layout thrash) */
+.t-progress {
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.t-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--progress-dur) var(--progress-ease);
+}
+.t-progress-fill.is-reset {
+  transition: none;
+}
+
+/* Transitions.dev: Pressable button feedback (pointer-fine hover + crisp dip) */
+.t-press {
+  transition:
+    scale var(--press-release) var(--press-ease),
+    background-color var(--press-hover-out) var(--ease-out),
+    color var(--press-hover-out) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-press:hover {
+    transition-duration: var(--press-release), var(--press-hover-in), var(--press-hover-in);
+  }
+}
+.t-press:active {
+  scale: var(--press-scale);
+  transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in);
+}
+.t-press--icon:active {
+  scale: var(--press-icon-scale);
+}
+
+/* Transitions.dev: Tooltip (80ms intent delay in, instant 50ms out) */
+.t-tt {
+  opacity: 0;
+  transform: translateY(-50%) translateX(-4px) scale(var(--tt-scale));
+  pointer-events: none;
+  transition:
+    opacity var(--tt-out-dur) var(--tt-ease),
+    transform var(--tt-out-dur) var(--tt-ease);
+}
+.group:hover > .t-tt,
+.group:focus-visible > .t-tt {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+  transition:
+    opacity var(--tt-in-dur) var(--tt-ease) var(--tt-delay),
+    transform var(--tt-in-dur) var(--tt-ease) var(--tt-delay);
+}
+
+/* Required reduced-motion guard for all Transitions.dev recipes */
 @media (prefers-reduced-motion: reduce) {
   .pc-page-enter,
   .pc-modal-enter {
     animation: none !important;
+  }
+  .t-dropdown,
+  .t-modal-backdrop,
+  .t-modal,
+  .t-acc-panel,
+  .t-acc-panel-inner,
+  .t-acc-chevron,
+  .t-toast,
+  .t-progress-fill,
+  .t-tt {
+    transition: none !important;
+  }
+  .t-press:active,
+  .t-press--icon:active {
+    scale: none;
   }
 }
 

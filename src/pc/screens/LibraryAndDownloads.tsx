@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { FolderOpen, Pause, Play, RotateCw, Trash2 } from 'lucide-react'
 import {
   formatBytes,
@@ -186,7 +187,7 @@ export function DownloadsScreen({
                             onClick={() => onPause(d.id)}
                             title="Pause download"
                             aria-label={`Pause ${d.title}`}
-                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                            className="t-press t-press--icon w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                           >
                             <Pause className="w-3.5 h-3.5" />
                           </button>
@@ -196,7 +197,7 @@ export function DownloadsScreen({
                             onClick={() => onRetry(d.id)}
                             title="Retry download"
                             aria-label={`Retry ${d.title}`}
-                            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                            className="t-press t-press--icon w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                           >
                             <RotateCw className="w-3.5 h-3.5" />
                           </button>
@@ -206,16 +207,27 @@ export function DownloadsScreen({
                           onClick={() => onDelete(d.id)}
                           title="Remove download"
                           aria-label={`Remove ${d.title}`}
-                          className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-400 hover:text-rose-300 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                          className="t-press t-press--icon w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-zinc-400 hover:text-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
-                    <div className="h-[3px] rounded-full bg-white/15 overflow-hidden">
+                    <div
+                      className="t-progress h-[3px] bg-white/15"
+                      role="progressbar"
+                      aria-label={`${d.title} download progress`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(Math.min(100, Math.max(0, d.percent)))}
+                    >
                       <div
-                        className="h-full bg-white rounded-full"
-                        style={{ width: `${Math.min(100, Math.max(2, d.percent))}%` }}
+                        className="t-progress-fill bg-white"
+                        style={
+                          {
+                            '--value': Math.min(1, Math.max(0.02, d.percent / 100)),
+                          } as CSSProperties
+                        }
                       />
                     </div>
                   </div>

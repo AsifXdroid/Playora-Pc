@@ -28,6 +28,24 @@ export function CommandSearchModal({
   const inputRef = useRef<HTMLInputElement | null>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const [cursor, setCursor] = useState(0)
+  const [rendered, setRendered] = useState(open)
+  const [phase, setPhase] = useState<'open' | 'closing'>('open')
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true)
+      const raf = window.requestAnimationFrame(() => setPhase('open'))
+      return () => window.cancelAnimationFrame(raf)
+    }
+    if (!rendered) return
+    setPhase('closing')
+    const closeMs =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--modal-close-dur'),
+      ) || 150
+    const t = window.setTimeout(() => setRendered(false), closeMs)
+    return () => window.clearTimeout(t)
+  }, [open, rendered])
 
   useEffect(() => {
     if (!open) return
@@ -45,11 +63,13 @@ export function CommandSearchModal({
     itemRefs.current[cursor]?.scrollIntoView({ block: 'nearest' })
   }, [cursor, open])
 
-  if (!open) return null
+  if (!rendered) return null
+
+  const stateClass = phase === 'open' ? 'is-open' : 'is-closing'
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/78 flex items-start justify-center pt-[12vh] px-4"
+      className={`t-modal-backdrop ${stateClass} fixed inset-0 z-50 bg-black/78 flex items-start justify-center pt-[12vh] px-4`}
       onClick={onClose}
     >
       <div
@@ -71,7 +91,7 @@ export function CommandSearchModal({
             onClose()
           }
         }}
-        className="pc-modal-enter w-full max-w-2xl rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.82)] overflow-hidden flex flex-col max-h-[70vh]"
+        className={`t-modal ${stateClass} w-full max-w-2xl rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.82)] overflow-hidden flex flex-col max-h-[70vh]`}
       >
         <div className="px-4 h-14 border-b border-[var(--pc-border)] flex items-center gap-3 shrink-0">
           <Search className="w-4 h-4 text-zinc-400 shrink-0" />
@@ -88,7 +108,7 @@ export function CommandSearchModal({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="t-press t-press--icon w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <X className="w-4 h-4" />
           </button>

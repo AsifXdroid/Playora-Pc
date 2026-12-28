@@ -399,12 +399,16 @@ export function SourceFolding({
         const range = sizeRange(g.ranked)
         const bestQuality = g.ranked[0] ? qualityLabel(g.ranked[0].release) : null
         return (
-          <div key={g.provider} className="rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] overflow-hidden">
+          <div
+            key={g.provider}
+            data-open={open ? 'true' : 'false'}
+            className="t-acc rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] overflow-hidden"
+          >
             <button
               type="button"
               onClick={() => setOpenProvider(open ? null : g.provider)}
               aria-expanded={open}
-              className="w-full px-3.5 py-3 flex items-center gap-2.5 bg-white/[0.03] hover:bg-white/[0.07] text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
+              className="t-press w-full px-3.5 py-3 flex items-center gap-2.5 bg-white/[0.03] hover:bg-white/[0.07] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-white">
@@ -442,45 +446,47 @@ export function SourceFolding({
                   {g.ranked.length}
                 </span>
               )}
-              <ChevronDown
-                className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-              />
+              <span className="t-acc-chevron shrink-0">
+                <ChevronDown className="w-4 h-4 text-zinc-400" />
+              </span>
             </button>
-            {open && (
-              <div className="p-2.5 space-y-2 border-t border-[var(--pc-border)]">
-                {g.state === 'checking' && g.ranked.length === 0 && (
-                  <p className="py-3 text-center text-xs text-zinc-500">Checking this provider…</p>
-                )}
-                {g.state !== 'checking' && g.ranked.length === 0 && (
-                  <p className="py-3 text-center text-xs text-zinc-500">
-                    No working sources on {providerLabel(g.provider)} for this title.
-                  </p>
-                )}
-                {visible.map((r) => row(r))}
-                {pool.length > FOLD_AT && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAll((s) => toggleIn(s, g.provider))}
-                    className="w-full h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.10] text-xs font-medium text-zinc-200 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                  >
-                    {showAll.has(g.provider)
-                      ? 'Show fewer'
-                      : `Show all ${pool.length} options`}
-                  </button>
-                )}
-                {huge.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowHuge((s) => toggleIn(s, g.provider))}
-                    className="w-full h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs text-zinc-400 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                  >
-                    {showHuge.has(g.provider)
-                      ? 'Hide larger files'
-                      : `Show larger files (${huge.length} over 8 GB)`}
-                  </button>
-                )}
+            <div className="t-acc-panel" aria-hidden={!open}>
+              <div className="t-acc-panel-inner">
+                <div className="p-2.5 space-y-2 border-t border-[var(--pc-border)]">
+                  {g.state === 'checking' && g.ranked.length === 0 && (
+                    <p className="py-3 text-center text-xs text-zinc-500">Checking this provider…</p>
+                  )}
+                  {g.state !== 'checking' && g.ranked.length === 0 && (
+                    <p className="py-3 text-center text-xs text-zinc-500">
+                      No working sources on {providerLabel(g.provider)} for this title.
+                    </p>
+                  )}
+                  {visible.map((r) => row(r))}
+                  {pool.length > FOLD_AT && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAll((s) => toggleIn(s, g.provider))}
+                      className="t-press w-full h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.10] text-xs font-medium text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    >
+                      {showAll.has(g.provider)
+                        ? 'Show fewer'
+                        : `Show all ${pool.length} options`}
+                    </button>
+                  )}
+                  {huge.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowHuge((s) => toggleIn(s, g.provider))}
+                      className="t-press w-full h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs text-zinc-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    >
+                      {showHuge.has(g.provider)
+                        ? 'Hide larger files'
+                        : `Show larger files (${huge.length} over 8 GB)`}
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         )
       })}

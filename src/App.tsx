@@ -155,13 +155,15 @@ export default function App() {
   const searchSeqRef = useRef(0)
   const mainScrollRef = useRef<HTMLDivElement | null>(null)
 
-  // Toast
+  // Toast (Transitions.dev .t-toast: 350ms open / 250ms close)
   const [toast, setToast] = useState<string | null>(null)
+  const [toastOpen, setToastOpen] = useState(false)
   const toastTimerRef = useRef<number | null>(null)
   const showToast = useCallback((msg: string) => {
     setToast(msg)
+    setToastOpen(true)
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2800)
+    toastTimerRef.current = window.setTimeout(() => setToastOpen(false), 2800)
   }, [])
   useEffect(() => {
     return () => {
@@ -1132,14 +1134,14 @@ export default function App() {
       )}
 
       {/* Toast */}
-      {toast && (
-        <div
-          role="status"
-          className="pc-modal-enter fixed top-5 right-6 z-50 px-4 py-2 rounded-full bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white shadow-2xl"
-        >
-          {toast}
-        </div>
-      )}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-hidden={!toastOpen}
+        className={`t-toast ${toastOpen ? 'is-open' : ''} fixed top-5 right-6 z-50 px-4 py-2 rounded-full bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white shadow-2xl`}
+      >
+        {toast ?? ''}
+      </div>
     </div>
   )
 }

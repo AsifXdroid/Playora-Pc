@@ -48,17 +48,20 @@ export function Sidebar({
     <aside
       aria-label="PC navigation"
       data-expanded={expanded ? 'true' : 'false'}
-      className={`relative z-30 shrink-0 h-full flex flex-col justify-between py-5 bg-[var(--pc-rail)] border-r border-[var(--pc-border)] transition-[width] duration-200 ${
+      className={`relative z-30 shrink-0 h-full flex flex-col justify-between py-5 bg-[var(--pc-rail)] border-r border-[var(--pc-border)] transition-[width] ${
         expanded ? 'w-[228px]' : 'w-[72px]'
       }`}
-      style={{ transitionTimingFunction: 'var(--pc-ease)' }}
+      style={{
+        transitionDuration: 'var(--duration-fast)',
+        transitionTimingFunction: 'var(--ease-smooth-out)',
+      }}
     >
       {/* Top brand mark */}
       <button
         type="button"
         onClick={() => onSelect('home')}
         aria-label="Playora Home"
-        className="group relative h-11 mx-3 px-2.5 rounded-xl flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="t-press group relative h-11 mx-3 px-2.5 rounded-xl flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <span className="w-8 h-8 rounded-lg bg-white text-[#07080b] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
           <Play className="w-4 h-4 fill-current ml-0.5" />
@@ -71,7 +74,7 @@ export function Sidebar({
         {!expanded && (
           <span
             role="tooltip"
-            className="pointer-events-none absolute left-[62px] top-1/2 -translate-y-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-150 shadow-xl"
+            className="t-tt absolute left-[62px] top-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap shadow-xl"
           >
             Playora Home
           </span>
@@ -85,7 +88,7 @@ export function Sidebar({
           type="button"
           onClick={onOpenSearch}
           aria-label="Search (Ctrl+K)"
-          className="group relative h-11 rounded-xl flex items-center gap-3.5 px-3 text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="t-press group relative h-11 rounded-xl flex items-center gap-3.5 px-3 text-zinc-400 hover:text-white hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <Search className="w-[20px] h-[20px] shrink-0 transition-transform duration-150 group-hover:scale-105" />
           {expanded ? (
@@ -98,7 +101,7 @@ export function Sidebar({
           ) : (
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-[62px] top-1/2 -translate-y-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-150 shadow-xl flex items-center gap-2"
+              className="t-tt absolute left-[62px] top-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap shadow-xl flex items-center gap-2"
             >
               <span>Search</span>
               <kbd className="text-[10px] font-mono px-1 py-0.5 rounded bg-white/[0.08] text-zinc-300">
@@ -117,7 +120,7 @@ export function Sidebar({
               onClick={() => onSelect(id)}
               aria-label={label}
               aria-current={isActive ? 'page' : undefined}
-              className={`group relative h-11 rounded-xl flex items-center gap-3.5 px-3 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+              className={`t-press group relative h-11 rounded-xl flex items-center gap-3.5 px-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                 isActive
                   ? 'text-white bg-white/[0.09]'
                   : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
@@ -155,7 +158,7 @@ export function Sidebar({
               ) : (
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute left-[62px] top-1/2 -translate-y-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-150 shadow-xl"
+                  className="t-tt absolute left-[62px] top-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap shadow-xl"
                 >
                   {label}
                 </span>
@@ -172,7 +175,7 @@ export function Sidebar({
           onClick={onToggleExpanded}
           aria-expanded={expanded}
           aria-label={expanded ? 'Collapse sidebar (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'}
-          className="group relative w-full h-10 rounded-xl flex items-center gap-3 px-3 text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="t-press group relative w-full h-10 rounded-xl flex items-center gap-3 px-3 text-zinc-400 hover:text-white hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           {expanded ? (
             <PanelLeftClose className="w-[18px] h-[18px] shrink-0" />
@@ -189,7 +192,7 @@ export function Sidebar({
           ) : (
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-[62px] top-1/2 -translate-y-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-150 shadow-xl flex items-center gap-2"
+              className="t-tt absolute left-[62px] top-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--pc-surface-raised)] border border-[var(--pc-border-strong)] text-xs font-medium text-white whitespace-nowrap shadow-xl flex items-center gap-2"
             >
               <span>Expand sidebar</span>
               <kbd className="text-[10px] font-mono px-1 py-0.5 rounded bg-white/[0.08] text-zinc-300">

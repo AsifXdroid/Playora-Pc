@@ -696,9 +696,15 @@ export function PcPlayerOverlay({
       {/* Top Bar */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative z-10 px-6 py-4 bg-gradient-to-b from-black/85 to-transparent flex items-center justify-between gap-4 transition-opacity duration-200 ${
-          controlsVisible || error ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`relative z-10 px-6 py-4 bg-gradient-to-b from-black/85 to-transparent flex items-center justify-between gap-4 transition-[opacity,transform] ${
+          controlsVisible || error
+            ? 'opacity-100 translate-y-0'
+            : 'opacity-0 -translate-y-1.5 pointer-events-none'
         }`}
+        style={{
+          transitionDuration: controlsVisible || error ? 'var(--duration-fast)' : 'var(--duration-quick)',
+          transitionTimingFunction: 'var(--ease-smooth-out)',
+        }}
       >
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -791,13 +797,22 @@ export function PcPlayerOverlay({
       {/* Bottom Transport Dock */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative z-10 px-6 pb-5 pt-8 bg-gradient-to-t from-black/92 via-black/55 to-transparent space-y-3 transition-opacity duration-200 ${
-          controlsVisible || error ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`relative z-10 px-6 pb-5 pt-8 bg-gradient-to-t from-black/92 via-black/55 to-transparent space-y-3 transition-[opacity,transform] ${
+          controlsVisible || error
+            ? 'opacity-100 translate-y-0'
+            : 'opacity-0 translate-y-1.5 pointer-events-none'
         }`}
+        style={{
+          transitionDuration: controlsVisible || error ? 'var(--duration-fast)' : 'var(--duration-quick)',
+          transitionTimingFunction: 'var(--ease-smooth-out)',
+        }}
       >
         {/* Popovers */}
         {popover && (
-          <div className="pc-modal-enter absolute right-6 bottom-24 w-72 max-h-72 overflow-y-auto rounded-2xl bg-[#0e1016]/96 border border-[var(--pc-border-strong)] p-3 space-y-2 shadow-2xl">
+          <div
+            data-origin="bottom-right"
+            className="t-dropdown is-open pc-modal-enter absolute right-6 bottom-24 w-72 max-h-72 overflow-y-auto rounded-2xl bg-[#0e1016]/96 border border-[var(--pc-border-strong)] p-3 space-y-2 shadow-2xl"
+          >
             {popover === 'speed' &&
               SPEEDS.map((s) => (
                 <button
