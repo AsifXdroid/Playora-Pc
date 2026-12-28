@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="src/assets/playora-logo.webp" alt="Playora PC Logo" width="88" />
+  <img src="src-tauri/icons/icon.png" alt="Playora PC Logo" width="88" />
   <h1>Playora PC</h1>
   <p>
     <strong>Dedicated Windows &amp; Linux desktop streaming app with Hotstar-style navigation, Apple TV+ style info pages, smart source ranking, and a unified inbuilt <code>mpv</code> player.</strong>
