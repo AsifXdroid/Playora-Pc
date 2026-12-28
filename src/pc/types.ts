@@ -1,6 +1,6 @@
-export type PcTab = 'home' | 'browse' | 'library' | 'downloads' | 'settings'
+export type PcTab = 'home' | 'library' | 'settings' | 'saved'
 export type BrowseFilter = 'all' | 'movie' | 'series' | 'anime'
-export type LibrarySubTab = 'favorites' | 'history'
+export type LibrarySubTab = 'history' | 'downloads'
 
 export const PC_BROWSE_SNAPSHOT_KEY = 'playora.pc.browse_snapshot_v1'
 export const PC_ANIME_SNAPSHOT_KEY = 'playora.pc.anime_snapshot_v1'
