@@ -41,10 +41,10 @@ export function BrowseScreen({
   onCancelPrefetch,
 }: BrowseScreenProps) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
+    <section aria-label="All titles" className="space-y-6">
       <div className="min-h-[42px] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="pc-page-title">Browse</h1>
+          <h2 className="pc-section-title">All titles</h2>
           <span className="text-xs text-zinc-500 tabular-nums">{items.length} titles</span>
         </div>
 
@@ -123,6 +123,6 @@ export function BrowseScreen({
           </button>
         </div>
       )}
-    </div>
+    </section>
   )
 }

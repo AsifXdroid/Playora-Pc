@@ -25,37 +25,72 @@ function favToCatalog(f: FavoriteItem): CatalogItem {
   }
 }
 
+export function SavedScreen({
+  favorites,
+  onOpenItem,
+}: {
+  favorites: FavoriteItem[]
+  onOpenItem: (item: CatalogItem) => void
+}) {
+  return (
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 pb-28 space-y-6">
+      <div className="min-h-[42px] flex items-center">
+        <h1 className="pc-page-title">Saved</h1>
+      </div>
+      {favorites.length === 0 ? (
+        <HairlineEmpty
+          title="Nothing saved yet"
+          body="Tap Save on any title and it will wait for you here."
+        />
+      ) : (
+        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {favorites.map((f) => (
+            <PcPosterCard
+              key={`${f.provider}:${f.subject_id}`}
+              item={favToCatalog(f)}
+              onOpen={onOpenItem}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function LibraryScreen({
   subTab,
   onSubTabChange,
-  favorites,
   history,
-  onOpenItem,
+  downloads,
+  localFiles,
   onResumeHistory,
   onRemoveHistory,
+  onPause,
+  onRetry,
+  onDelete,
+  onPlayLocal,
+  onOpenFolder,
+  onDeleteLocal,
 }: {
   subTab: LibrarySubTab
   onSubTabChange: (t: LibrarySubTab) => void
-  favorites: FavoriteItem[]
   history: UiHistoryItem[]
-  onOpenItem: (item: CatalogItem) => void
+  downloads: UiDownloadItem[]
+  localFiles: LocalMediaFile[]
   onResumeHistory: (h: UiHistoryItem) => void
   onRemoveHistory: (h: UiHistoryItem) => void
+  onPause: (id: string) => void
+  onRetry: (id: string) => void
+  onDelete: (id: string) => void
+  onPlayLocal: (file: LocalMediaFile) => void
+  onOpenFolder: (path: string) => void
+  onDeleteLocal: (path: string) => void
 }) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 pb-28 space-y-6">
       <div className="min-h-[42px] flex items-center justify-between gap-4">
         <h1 className="pc-page-title">Library</h1>
         <div className="bg-[var(--pc-surface)] border border-[var(--pc-border)] p-1 rounded-full flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onSubTabChange('favorites')}
-            className={`h-8 px-4 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-              subTab === 'favorites' ? 'bg-white text-[#0a0908]' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            Saved ({favorites.length})
-          </button>
           <button
             type="button"
             onClick={() => onSubTabChange('history')}
@@ -65,26 +100,30 @@ export function LibraryScreen({
           >
             History ({history.length})
           </button>
+          <button
+            type="button"
+            onClick={() => onSubTabChange('downloads')}
+            className={`h-8 px-4 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+              subTab === 'downloads' ? 'bg-white text-[#0a0908]' : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            Downloads ({downloads.length + localFiles.length})
+          </button>
         </div>
       </div>
 
-      {subTab === 'favorites' ? (
-        favorites.length === 0 ? (
-          <HairlineEmpty
-            title="Nothing saved yet"
-            body="Tap Save on any title and it will wait for you here."
-          />
-        ) : (
-          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {favorites.map((f) => (
-              <PcPosterCard
-                key={`${f.provider}:${f.subject_id}`}
-                item={favToCatalog(f)}
-                onOpen={onOpenItem}
-              />
-            ))}
-          </div>
-        )
+      {subTab === 'downloads' ? (
+        <DownloadsScreen
+          embedded
+          downloads={downloads}
+          localFiles={localFiles}
+          onPause={onPause}
+          onRetry={onRetry}
+          onDelete={onDelete}
+          onPlayLocal={onPlayLocal}
+          onOpenFolder={onOpenFolder}
+          onDeleteLocal={onDeleteLocal}
+        />
       ) : history.length === 0 ? (
         <HairlineEmpty title="No watch history yet" body="Titles you start will appear here with your place kept." />
       ) : (
@@ -134,6 +173,7 @@ export function LibraryScreen({
 }
 
 export function DownloadsScreen({
+  embedded = false,
   downloads,
   localFiles,
   onPause,
@@ -143,6 +183,7 @@ export function DownloadsScreen({
   onOpenFolder,
   onDeleteLocal,
 }: {
+  embedded?: boolean
   downloads: UiDownloadItem[]
   localFiles: LocalMediaFile[]
   onPause: (id: string) => void
@@ -153,10 +194,12 @@ export function DownloadsScreen({
   onDeleteLocal: (path: string) => void
 }) {
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
-      <div className="min-h-[42px] flex items-center">
-        <h1 className="pc-page-title">Downloads</h1>
-      </div>
+    <div className={embedded ? 'space-y-6' : 'pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 pb-28 space-y-6'}>
+      {!embedded && (
+        <div className="min-h-[42px] flex items-center">
+          <h1 className="pc-page-title">Downloads</h1>
+        </div>
+      )}
 
       {downloads.length === 0 && localFiles.length === 0 ? (
         <HairlineEmpty title="No downloads yet" body="Open a title, choose Download, and pick the quality first — nothing starts without your say." />

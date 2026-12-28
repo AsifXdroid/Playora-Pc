@@ -1,5 +1,5 @@
 // PC DetailScreen — Apple TV+ inspired full-bleed cinematic info page:
-//   - Edge-to-edge layered backdrop stage behind the slim Hotstar left rail
+//   - Edge-to-edge full-screen backdrop stage, no sidebar
 //     (ambient blurred color wash + sharp right-anchored poster feathered cleanly!)
 //   - Floating title, clean tags, metadata chips, tagline, description, cast/director,
 //     and commanding Play / Watchlist (+ -> ✓ morph) / External mpv / Download row
@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Download,
   ExternalLink,
+  Heart,
   Play,
   RotateCw,
   Star,
@@ -27,7 +28,6 @@ import {
   type SubtitleOption,
   type SwitchCandidate,
 } from '../../api/moviebox'
-import { WatchlistMorphButton } from '../../components/WatchlistMorphButton'
 import { extractPosterTint, getCachedPosterTint } from '../../utils/posterTint'
 import { SourceFolding, type ProviderGroup } from '../components/SourceFolding'
 import { bestRelease as pickBest, isDownloadableRelease, withoutPreviews } from '../smartPick'
@@ -283,8 +283,8 @@ export function DetailScreen({
           }}
         />
 
-        {/* Top floating Back control */}
-        <div className="relative z-10 px-6 lg:px-8 pt-6">
+        {/* Top floating controls: bare back left, Download + Favourite right */}
+        <div className="relative z-10 flex items-start justify-between px-6 lg:px-8 pt-6">
           <button
             type="button"
             onClick={onBack}
@@ -294,6 +294,34 @@ export function DetailScreen({
           >
             <ArrowLeft className="w-6 h-6" />
           </button>
+          <div className="flex items-center gap-2.5">
+            {bestDownloadRelease && (
+              <button
+                type="button"
+                onClick={() =>
+                  onDownload(
+                    bestDownloadRelease,
+                    isSeries ? selectedSeason : 0,
+                    isSeries ? selectedEpisode : 0,
+                  )
+                }
+                aria-label="Download"
+                title="Download"
+                className="t-press flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-[#141110]/70 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-[#241c19] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                <Download className="h-5 w-5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onToggleFavorite}
+              aria-label={isFavorited ? 'Remove from Saved' : 'Save to Saved'}
+              title={isFavorited ? 'Saved' : 'Save'}
+              className="t-press flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-[#141110]/70 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-[#241c19] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              <Heart className={`h-5 w-5 ${isFavorited ? 'fill-[var(--pc-accent)] text-[var(--pc-accent)]' : ''}`} />
+            </button>
+          </div>
         </div>
 
         {/* Bottom-left Editorial Title + Metadata + Action Block */}
@@ -378,8 +406,6 @@ export function DetailScreen({
                   : 'Play'}
             </button>
 
-            <WatchlistMorphButton saved={isFavorited} onClick={onToggleFavorite} />
-
             <button
               type="button"
               onClick={() => onPlay(bestRelease, 'mpv')}
@@ -389,23 +415,6 @@ export function DetailScreen({
               <ExternalLink className="w-3.5 h-3.5" />
               External mpv
             </button>
-
-            {bestDownloadRelease && (
-              <button
-                type="button"
-                onClick={() =>
-                  onDownload(
-                    bestDownloadRelease,
-                    isSeries ? selectedSeason : 0,
-                    isSeries ? selectedEpisode : 0,
-                  )
-                }
-                className="h-12 px-4 rounded-lg bg-[#171210]/90 hover:bg-[#241c19] border border-[var(--pc-border-strong)] text-xs font-medium text-white flex items-center gap-2 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Download
-              </button>
-            )}
 
             <button
               type="button"
@@ -446,7 +455,7 @@ export function DetailScreen({
       </section>
 
       {/* ── Below-the-Fold Content Shelves ────────────────────────────────── */}
-      <div className="px-6 lg:px-8 space-y-12 pt-6">
+      <div className="px-6 lg:px-8 space-y-12 pt-6 pb-28">
         {/* Episodes Shelf (for Series & Anime) */}
         {isSeries && seasons.length > 0 && (
           <section className="space-y-5">

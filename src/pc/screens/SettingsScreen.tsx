@@ -42,7 +42,7 @@ export function SettingsScreen({
   const [confirmClear, setConfirmClear] = useState(false)
 
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 space-y-6">
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] px-6 lg:px-10 py-7 pb-28 space-y-6">
       <div className="min-h-[42px] flex items-center justify-between gap-4">
         <h1 className="pc-page-title">Settings</h1>
         <span className="text-xs text-zinc-400">Playora PC · v1.2.0</span>

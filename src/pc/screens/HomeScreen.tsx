@@ -4,12 +4,14 @@
 //     a layered ambient blur + right-anchored sharp artwork for portrait posters
 //   - Deduplicates Continue Watching rows by normalized title (keeping highest progress)
 
-import { Check, ChevronRight, Play, Plus } from 'lucide-react'
+import { Check, ChevronRight, Heart, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { CatalogItem, UiHistoryItem } from '../../api/moviebox'
 import { PosterArt } from '../../components/PosterArt'
 import { extractPosterTint, getCachedPosterTint } from '../../utils/posterTint'
 import { PcPosterCard } from '../components/PcPosterCard'
+import { BrowseScreen } from './BrowseScreen'
+import type { BrowseFilter } from '../types'
 import { cleanDisplayTitle, isCamReleaseTitle, normalizeTitleKey } from '../types'
 
 interface HomeScreenProps {
@@ -23,6 +25,15 @@ interface HomeScreenProps {
   onPrefetchItem: (item: CatalogItem) => void
   onCancelPrefetch: () => void
   onResumeHistory: (h: UiHistoryItem) => void
+  onOpenSaved: () => void
+  browseItems: CatalogItem[]
+  browseFilter: BrowseFilter
+  onBrowseFilterChange: (next: BrowseFilter) => void
+  browseLoadingMore: boolean
+  browseHasMore: boolean
+  browseNotice: string | null
+  onBrowseRefresh: () => void
+  onBrowseLoadMore: () => void
 }
 
 export function HomeScreen({
@@ -36,6 +47,15 @@ export function HomeScreen({
   onPrefetchItem,
   onCancelPrefetch,
   onResumeHistory,
+  onOpenSaved,
+  browseItems,
+  browseFilter,
+  onBrowseFilterChange,
+  browseLoadingMore,
+  browseHasMore,
+  browseNotice,
+  onBrowseRefresh,
+  onBrowseLoadMore,
 }: HomeScreenProps) {
   // Prefer crisp non-CAM items with posters for the hero carousel
   const heroSlides = useMemo(() => {
@@ -113,14 +133,25 @@ export function HomeScreen({
   const animeRow = useMemo(() => anime.slice(0, 12), [anime])
 
   return (
-    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pb-14">
-      {/* Color-Blocked Hero Stage (cleanly beside reserved sidebar) */}
+    <div className="pc-page-enter min-h-full bg-[var(--pc-canvas)] pb-28">
+      {/* Full-screen hero stage — no sidebar, artwork edge to edge */}
       <section
         onMouseEnter={() => setHeroHovered(true)}
         onMouseLeave={() => setHeroHovered(false)}
-        className="relative w-full h-[62vh] min-h-[420px] max-h-[640px] overflow-hidden bg-[var(--pc-stage)] border-b border-[var(--pc-border)]"
+        className="relative w-full h-[92dvh] min-h-[520px] overflow-hidden bg-[var(--pc-stage)]"
       >
-        {/* Ambient blurred full-bleed color wash from active poster */}
+        {/* Saved heart — floating top-right, Home only */}
+        <button
+          type="button"
+          onClick={onOpenSaved}
+          aria-label="Saved titles"
+          title="Saved"
+          className="t-press absolute right-6 top-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-[#141110]/70 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-[#241c19] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        >
+          <Heart className="h-5 w-5" />
+        </button>
+
+        {/* Ambient full-bleed color wash from active poster */}
         {hero?.poster_url && (
           <img
             key={`amb-${hero.id.value}`}
@@ -238,7 +269,7 @@ export function HomeScreen({
                   Playora PC
                 </h1>
                 <p className="text-sm text-zinc-400 max-w-md">
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] border border-[var(--pc-border)] font-mono text-xs text-zinc-200">Ctrl+K</kbd> to search or open Browse to load titles.
+                  Press <kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] border border-[var(--pc-border)] font-mono text-xs text-zinc-200">Ctrl+K</kbd> to search, or scroll down to browse everything.
                 </p>
               </div>
             )}
@@ -395,6 +426,23 @@ export function HomeScreen({
             </div>
           </section>
         )}
+
+        {/* Everything else — the old Browse tab, folded into Home:
+            All/Movies/Series/Anime filters, refresh, full grid, load more */}
+        <BrowseScreen
+          items={browseItems}
+          filter={browseFilter}
+          onFilterChange={onBrowseFilterChange}
+          loading={loading}
+          loadingMore={browseLoadingMore}
+          hasMore={browseHasMore}
+          notice={browseNotice}
+          onRefresh={onBrowseRefresh}
+          onLoadMore={onBrowseLoadMore}
+          onOpenItem={onOpenItem}
+          onPrefetchItem={onPrefetchItem}
+          onCancelPrefetch={onCancelPrefetch}
+        />
       </div>
     </div>
   )
