@@ -121,7 +121,7 @@ function LanguageChip({ lang }: { lang: string }) {
     <span
       className={`h-6 px-2.5 rounded-full text-[11px] flex items-center shrink-0 ${
         hindi
-          ? 'bg-white text-[#07080b] font-bold'
+          ? 'bg-white text-[#0a0908] font-bold'
           : 'bg-white/[0.12] text-zinc-100 font-semibold'
       }`}
     >
@@ -251,7 +251,7 @@ export function SourceFolding({
     return (
       <div
         key={`${rel.provider}-${rel.filename}-${rel.size_bytes ?? 0}-${pinned ? 'pin' : 'row'}`}
-        className={`rounded-2xl flex items-stretch gap-2 p-2.5 transition-colors duration-150 ${
+        className={`rounded-xl flex items-stretch gap-2 p-2.5 transition-colors duration-150 ${
           isSel
             ? 'border-2 border-white bg-white/[0.12]'
             : isBestRow
@@ -282,7 +282,7 @@ export function SourceFolding({
           <span
             className={`w-[68px] shrink-0 rounded-xl flex flex-col items-center justify-center gap-0.5 px-1 py-2 ${
               isSel || isBestRow
-                ? 'bg-white text-[#07080b]'
+                ? 'bg-white text-[#0a0908]'
                 : 'bg-white/[0.10] text-white border border-white/[0.12]'
             }`}
           >
@@ -290,7 +290,7 @@ export function SourceFolding({
               {quality}
             </span>
             {quality === '2160p' && (
-              <span className="text-[9px] font-bold uppercase tracking-widest opacity-70">
+              <span className="text-[10px] font-bold opacity-70">
                 4K
               </span>
             )}
@@ -300,7 +300,7 @@ export function SourceFolding({
             {/* BEST / language / captions — prominent chips */}
             <span className="flex items-center gap-1.5 flex-wrap">
               {isBestRow && (
-                <span className="h-6 px-2.5 rounded-full bg-white text-[#07080b] text-[11px] font-extrabold uppercase tracking-wide flex items-center gap-1 shrink-0">
+                <span className="h-6 px-2.5 rounded-full bg-[var(--pc-accent)] text-white text-[11px] font-bold flex items-center gap-1 shrink-0">
                   <Star className="w-3 h-3 fill-current" />
                   Best
                 </span>
@@ -356,12 +356,12 @@ export function SourceFolding({
               {size ?? '—'}
             </span>
             {isPreparing ? (
-              <span className="w-6 h-6 rounded-full bg-white text-[#07080b] flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-white text-[#0a0908] flex items-center justify-center">
                 <Loader2 className="w-4 h-4 animate-spin" />
               </span>
             ) : (
               isSel && (
-                <span className="w-6 h-6 rounded-full bg-white text-[#07080b] flex items-center justify-center">
+                <span className="w-6 h-6 rounded-full bg-white text-[#0a0908] flex items-center justify-center">
                   <Check className="w-4 h-4" strokeWidth={3} />
                 </span>
               )
@@ -402,7 +402,7 @@ export function SourceFolding({
           <div
             key={g.provider}
             data-open={open ? 'true' : 'false'}
-            className="t-acc rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border)] overflow-hidden"
+            className="t-acc rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border)] overflow-hidden"
           >
             <button
               type="button"

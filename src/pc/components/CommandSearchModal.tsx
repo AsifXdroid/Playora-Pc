@@ -91,7 +91,7 @@ export function CommandSearchModal({
             onClose()
           }
         }}
-        className={`t-modal ${stateClass} w-full max-w-2xl rounded-2xl bg-[var(--pc-surface)] border border-[var(--pc-border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.82)] overflow-hidden flex flex-col max-h-[70vh]`}
+        className={`t-modal ${stateClass} w-full max-w-2xl rounded-xl bg-[var(--pc-surface)] border border-[var(--pc-border-strong)] shadow-[0_28px_80px_rgba(0,0,0,0.82)] overflow-hidden flex flex-col max-h-[70vh]`}
       >
         <div className="px-4 h-14 border-b border-[var(--pc-border)] flex items-center gap-3 shrink-0">
           <Search className="w-4 h-4 text-zinc-400 shrink-0" />
@@ -100,7 +100,7 @@ export function CommandSearchModal({
             type="text"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search movies, series, anime across all sources…"
+            placeholder="Search movies, series, and anime…"
             className="flex-1 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none"
           />
           {searching && <span className="text-xs text-zinc-400">Searching…</span>}
@@ -116,13 +116,13 @@ export function CommandSearchModal({
 
         <div className="overflow-y-auto p-2 space-y-1">
           {error && (
-            <p className="px-3 py-2 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl mx-1">
+            <p className="px-3 py-2 text-xs text-rose-200 bg-rose-500/10 border border-rose-500/25 rounded-lg mx-1">
               {error}
             </p>
           )}
           {!query.trim() ? (
             <p className="py-12 text-center text-xs text-zinc-500">
-              Start typing to search across all enabled sources
+              Start typing — results appear as you go
             </p>
           ) : results.length === 0 && !searching ? (
             <p className="py-12 text-center text-xs text-zinc-500">
@@ -165,7 +165,7 @@ export function CommandSearchModal({
         </div>
 
         <div className="px-4 h-9 border-t border-[var(--pc-border)] bg-[var(--pc-surface-raised)] flex items-center justify-between text-[11px] text-zinc-500 shrink-0">
-          <span>↑↓ Navigate · Enter Open · Esc Close</span>
+          <span>Arrow keys to move · Enter to open · Esc to close</span>
           {results.length > 0 && <span className="tabular-nums">{results.length} results</span>}
         </div>
       </div>

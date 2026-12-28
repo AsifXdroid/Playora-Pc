@@ -63,7 +63,7 @@ export function Sidebar({
         aria-label="Playora Home"
         className="t-press group relative h-11 mx-3 px-2.5 rounded-xl flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
-        <span className="w-8 h-8 rounded-lg bg-white text-[#07080b] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
+        <span className="w-8 h-8 rounded-lg bg-[var(--pc-accent)] text-white flex items-center justify-center shrink-0 shadow-[0_6px_18px_rgba(230,51,41,0.35)] transition-transform duration-150 group-hover:scale-105">
           <Play className="w-4 h-4 fill-current ml-0.5" />
         </span>
         {expanded && (
@@ -122,14 +122,14 @@ export function Sidebar({
               aria-current={isActive ? 'page' : undefined}
               className={`t-press group relative h-11 rounded-xl flex items-center gap-3.5 px-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                 isActive
-                  ? 'text-white bg-white/[0.09]'
+                  ? 'text-white bg-white/[0.07]'
                   : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-white"
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-[var(--pc-accent)]"
                 />
               )}
               <span className="relative flex items-center justify-center shrink-0">
@@ -139,7 +139,7 @@ export function Sidebar({
                   }`}
                 />
                 {id === 'downloads' && activeDownloads > 0 && !expanded && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-white text-[#07080b] text-[9px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--pc-accent)] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                     {activeDownloads}
                   </span>
                 )}

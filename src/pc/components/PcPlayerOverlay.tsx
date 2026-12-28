@@ -766,7 +766,7 @@ export function PcPlayerOverlay({
                 <button
                   type="button"
                   onClick={() => trySwitchToRemux(posRef.current, selectedAudioIdx, mode === 'remux')}
-                  className="h-8 px-3.5 rounded-full bg-white text-[#07080b] text-xs font-semibold hover:bg-zinc-200 transition-colors"
+                  className="h-8 px-3.5 rounded-full bg-white text-[#0a0908] text-xs font-semibold hover:bg-zinc-200 transition-colors"
                 >
                   {mode === 'remux' ? 'Retry with H.264' : 'Retry with Remux'}
                 </button>
@@ -825,7 +825,7 @@ export function PcPlayerOverlay({
                   }}
                   className={`w-full px-3 py-2 rounded-xl text-left text-xs transition-colors ${
                     Math.abs(speed - s) < 0.05
-                      ? 'bg-white text-[#07080b] font-semibold'
+                      ? 'bg-white text-[#0a0908] font-semibold'
                       : 'text-zinc-200 hover:bg-white/10'
                   }`}
                 >
@@ -841,7 +841,7 @@ export function PcPlayerOverlay({
                   onClick={() => switchQuality(opt)}
                   className={`w-full px-3 py-2 rounded-xl text-left text-xs truncate transition-colors ${
                     activeSource.streamUrl === opt.streamUrl
-                      ? 'bg-white text-[#07080b] font-semibold'
+                      ? 'bg-white text-[#0a0908] font-semibold'
                       : 'text-zinc-200 hover:bg-white/10'
                   }`}
                 >
@@ -864,7 +864,7 @@ export function PcPlayerOverlay({
                         }}
                         className={`h-8 rounded-lg text-xs font-medium transition-colors ${
                           aspect === a.id
-                            ? 'bg-white text-[#07080b]'
+                            ? 'bg-white text-[#0a0908]'
                             : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
                         }`}
                       >
@@ -918,7 +918,7 @@ export function PcPlayerOverlay({
                     }}
                     className={`w-full px-3 py-2 rounded-xl text-left text-xs truncate transition-colors ${
                       selectedAudioIdx === t.index
-                        ? 'bg-white text-[#07080b] font-semibold'
+                        ? 'bg-white text-[#0a0908] font-semibold'
                         : 'text-zinc-200 hover:bg-white/10'
                     }`}
                   >
@@ -940,7 +940,7 @@ export function PcPlayerOverlay({
                   }}
                   className={`w-full px-3 py-2 rounded-xl text-left text-xs transition-colors ${
                     !subVisible || !selectedSubKey
-                      ? 'bg-white text-[#07080b] font-semibold'
+                      ? 'bg-white text-[#0a0908] font-semibold'
                       : 'text-zinc-200 hover:bg-white/10'
                   }`}
                 >
@@ -957,7 +957,7 @@ export function PcPlayerOverlay({
                     }}
                     className={`w-full px-3 py-2 rounded-xl text-left text-xs truncate transition-colors ${
                       subVisible && selectedSubKey === s.key
-                        ? 'bg-white text-[#07080b] font-semibold'
+                        ? 'bg-white text-[#0a0908] font-semibold'
                         : 'text-zinc-200 hover:bg-white/10'
                     }`}
                   >
@@ -1029,7 +1029,7 @@ export function PcPlayerOverlay({
             <button
               type="button"
               onClick={togglePlayPause}
-              className="w-11 h-11 rounded-full bg-white text-[#07080b] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              className="w-11 h-11 rounded-full bg-white text-[#0a0908] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               title="Play/Pause (Space)"
               aria-label={paused ? 'Play' : 'Pause'}
             >

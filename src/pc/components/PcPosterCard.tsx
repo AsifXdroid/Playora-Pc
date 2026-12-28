@@ -22,7 +22,7 @@ export const PcPosterCard = memo(function PcPosterCard({
       onClick={() => onOpen(item)}
       onMouseEnter={() => onPrefetch?.(item)}
       onMouseLeave={() => onCancelPrefetch?.()}
-      className="t-press group relative aspect-2/3 w-full rounded-2xl overflow-hidden text-left bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-white/25 transition-[transform,border-color] hover:-translate-y-1 shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      className="t-press group relative aspect-2/3 w-full rounded-xl overflow-hidden text-left bg-[var(--pc-surface)] border border-[var(--pc-border)] hover:border-white/30 transition-[transform,border-color,box-shadow] hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       style={{
         transitionDuration: 'var(--duration-fast)',
         transitionTimingFunction: 'var(--ease-smooth-out)',
@@ -33,7 +33,7 @@ export const PcPosterCard = memo(function PcPosterCard({
         posterUrl={item.poster_url}
         showOverlayText={false}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#07080b] via-[#07080b]/30 to-transparent opacity-90" />
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0a0908]/95 via-[#0a0908]/45 to-transparent" />
       {/* Subtle hover play glyph */}
       <div
         className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/25"
@@ -43,7 +43,7 @@ export const PcPosterCard = memo(function PcPosterCard({
         }}
       >
         <span
-          className="w-11 h-11 rounded-full bg-white text-[#07080b] flex items-center justify-center shadow-xl scale-95 group-hover:scale-100 transition-transform"
+          className="w-11 h-11 rounded-full bg-[var(--pc-accent)] text-white flex items-center justify-center shadow-[0_10px_28px_rgba(230,51,41,0.45)] scale-95 group-hover:scale-100 transition-transform"
           style={{
             transitionDuration: 'var(--duration-fast)',
             transitionTimingFunction: 'var(--ease-smooth-out)',
@@ -56,8 +56,8 @@ export const PcPosterCard = memo(function PcPosterCard({
         <p className="text-[13px] font-semibold text-white leading-tight line-clamp-2">
           {item.title}
         </p>
-        <p className="text-[11px] text-zinc-400 mt-0.5 capitalize truncate">
-          {item.media_type}
+        <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
+          {item.media_type === 'series' ? 'Series' : item.media_type === 'anime' ? 'Anime' : 'Movie'}
           {item.year ? ` · ${item.year}` : ''}
         </p>
       </div>
