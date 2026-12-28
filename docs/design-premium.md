@@ -53,3 +53,17 @@ dependencies, motion respects `prefers-reduced-motion` and low-perf mode.
 - **21st Dev MCP** — not used: generation needs a paid tier and an API
   key. The borrowed idea is only "reuse proven patterns", which the
   shared poster card / section title / empty state already do.
+
+## Redesign (2026-12-28, user-approved list)
+
+Sidebar removed completely — content is full screen, edge to edge. Navigation
+is a floating bottom pill (Home · Library · Settings, icons only, white
+capsule on the selected one) with a separate search circle on its right;
+Ctrl+K still opens search. The pill fades while scrolling down and returns
+on scroll-up, mouse to the bottom edge, or keyboard focus; it is hidden
+while watching. Saved lives behind the heart floating top-right on Home.
+Library is History + Downloads only (red downloads badge on the Library
+icon). The old Browse tab is folded into Home: Movies/Series/Anime rows,
+then an "All titles" section with the All/Movies/Series/Anime filter chips,
+refresh, full grid and load-more. Detail keeps its full-screen backdrop and
+bare back arrow, with Download + Favourite floating top-right.
