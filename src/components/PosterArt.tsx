@@ -9,12 +9,12 @@ interface PosterArtProps {
 }
 
 const PALETTES: [string, string][] = [
-  ['#7C84EC', '#232852'],
-  ['#38BDF8', '#152F4B'],
+  ['#E63329', '#3A100E'],
+  ['#D8C7B4', '#2E2620'],
   ['#E8E8EC', '#232326'],
   ['#F59E0B', '#422911'],
   ['#FB7185', '#441A2B'],
-  ['#A78BFA', '#2E2252'],
+  ['#9DB4A0', '#1E2A20'],
 ]
 
 function pickPalette(title: string): [string, string] {
@@ -80,7 +80,7 @@ export const PosterArt = memo(function PosterArt({
           fillOpacity="0.72"
           fontSize="40"
           fontWeight="600"
-          fontFamily="Inter, sans-serif"
+          fontFamily="Georgia, serif"
         >
           {initial}
         </text>
@@ -113,7 +113,7 @@ export const PosterArt = memo(function PosterArt({
       {showOverlayText && (
         <div className="absolute inset-x-0 bottom-0 p-3.5 flex flex-col justify-end">
           {subtitle && (
-            <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-300/90 mb-0.5 truncate">
+            <p className="text-[11px] text-zinc-300/90 mb-0.5 truncate">
               {subtitle}
             </p>
           )}
