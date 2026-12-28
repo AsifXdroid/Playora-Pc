@@ -1,13 +1,23 @@
-import { Check, Play, Plus } from 'lucide-react'
+// PC HomeScreen — Hotstar / Apple TV+ inspired full-bleed widescreen home:
+//   - Hero artwork bleeds edge-to-edge underneath the slim Hotstar icon rail
+//   - Smart hero carousel skips [CAM]/[TS] entries, strips bracket noise, and uses
+//     a layered ambient blur + right-anchored sharp artwork for portrait posters
+//   - Deduplicates Continue Watching rows by normalized title (keeping highest progress)
+
+import { Check, ChevronRight, Play, Plus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import type { CatalogItem, UiHistoryItem } from '../../api/moviebox'
 import { PosterArt } from '../../components/PosterArt'
+import { extractPosterTint, getCachedPosterTint } from '../../utils/posterTint'
 import { PcPosterCard } from '../components/PcPosterCard'
+import { cleanDisplayTitle, isCamReleaseTitle, normalizeTitleKey } from '../types'
 
 interface HomeScreenProps {
   featured: CatalogItem[]
+  anime: CatalogItem[]
   loading: boolean
   history: UiHistoryItem[]
-  isHeroSaved: boolean
+  savedIds: Set<string>
   onToggleHeroSave: (item: CatalogItem) => void
   onOpenItem: (item: CatalogItem) => void
   onPrefetchItem: (item: CatalogItem) => void
@@ -17,128 +27,303 @@ interface HomeScreenProps {
 
 export function HomeScreen({
   featured,
+  anime,
   loading,
   history,
-  isHeroSaved,
+  savedIds,
   onToggleHeroSave,
   onOpenItem,
   onPrefetchItem,
   onCancelPrefetch,
   onResumeHistory,
 }: HomeScreenProps) {
-  const hero = featured[0] ?? null
-  const trending = featured.slice(1, 13)
-  const discover = featured.slice(13, 37)
+  // Prefer crisp non-CAM items with posters for the hero carousel
+  const heroSlides = useMemo(() => {
+    const withPoster = featured.filter((i) => Boolean(i.poster_url))
+    const clean = withPoster.filter((i) => !isCamReleaseTitle(i.title))
+    const pool = clean.length >= 3 ? clean : withPoster
+    return pool.slice(0, 5)
+  }, [featured])
+
+  const [heroIndex, setHeroIndex] = useState(0)
+  const [heroHovered, setHeroHovered] = useState(false)
+
+  useEffect(() => {
+    if (heroSlides.length <= 1 || heroHovered) return
+    const timer = window.setInterval(() => {
+      setHeroIndex((i) => (i + 1) % heroSlides.length)
+    }, 8500)
+    return () => window.clearInterval(timer)
+  }, [heroSlides.length, heroHovered])
+
+  const safeHeroIndex = heroSlides.length > 0 ? heroIndex % heroSlides.length : 0
+  const hero = heroSlides[safeHeroIndex] ?? featured[0] ?? null
+  const heroClean = useMemo(
+    () => (hero ? cleanDisplayTitle(hero.title) : null),
+    [hero],
+  )
+  const isHeroSaved = Boolean(hero && savedIds.has(hero.id.value))
+
+  const [heroTint, setHeroTint] = useState(() =>
+    getCachedPosterTint(hero?.poster_url ?? null, hero?.title ?? ''),
+  )
+  useEffect(() => {
+    if (!hero) return
+    let alive = true
+    setHeroTint(getCachedPosterTint(hero.poster_url, hero.title))
+    void extractPosterTint(hero.poster_url, hero.title).then((rgb) => {
+      if (alive) setHeroTint(rgb)
+    })
+    return () => {
+      alive = false
+    }
+  }, [hero])
+
+  // Deduplicate Continue Watching by normalized title, keeping the entry with the most progress
+  const dedupedHistory = useMemo(() => {
+    const byKey = new Map<string, UiHistoryItem>()
+    for (const h of history) {
+      const key = normalizeTitleKey(h.title) || `${h.provider}:${h.subject_id}`
+      const existing = byKey.get(key)
+      if (!existing) {
+        byKey.set(key, h)
+      } else if (
+        (h.progress_seconds ?? 0) > (existing.progress_seconds ?? 0) ||
+        h.percent > existing.percent
+      ) {
+        byKey.set(key, h)
+      }
+    }
+    return Array.from(byKey.values()).slice(0, 4)
+  }, [history])
+
+  const heroIds = useMemo(() => new Set(hero ? [hero.id.value] : []), [hero])
+  const trending = useMemo(
+    () => featured.filter((i) => !heroIds.has(i.id.value)).slice(0, 12),
+    [featured, heroIds],
+  )
+  const moviesRow = useMemo(
+    () => featured.filter((i) => i.media_type === 'movie' && !heroIds.has(i.id.value)).slice(0, 12),
+    [featured, heroIds],
+  )
+  const seriesRow = useMemo(
+    () => featured.filter((i) => i.media_type === 'series' && !heroIds.has(i.id.value)).slice(0, 12),
+    [featured, heroIds],
+  )
+  const animeRow = useMemo(() => anime.slice(0, 12), [anime])
 
   return (
-    <div className="min-h-full bg-[#07080b] pb-12">
-      {/* Wide Cinematic Hero Banner */}
-      <section className="relative w-full h-[52vh] min-h-[340px] max-h-[520px] overflow-hidden bg-[#0c0e14]">
+    <div className="min-h-full bg-[#07080b] pb-14">
+      {/* Full-bleed Hotstar / Apple TV+ Hero Stage */}
+      <section
+        onMouseEnter={() => setHeroHovered(true)}
+        onMouseLeave={() => setHeroHovered(false)}
+        className="relative w-full h-[64vh] min-h-[420px] max-h-[640px] overflow-hidden bg-[#0a0c12]"
+      >
+        {/* Ambient blurred full-bleed color wash from active poster */}
         {hero?.poster_url && (
           <img
+            key={`amb-${hero.id.value}`}
             src={hero.poster_url}
-            alt={hero.title}
+            alt=""
+            aria-hidden="true"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-top"
+            className="absolute inset-0 w-full h-full object-cover object-center scale-115 blur-3xl opacity-55 transition-opacity duration-700"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#07080b] via-[#07080b]/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07080b] via-[#07080b]/25 to-transparent" />
 
-        <div className="absolute left-8 right-8 bottom-10 max-w-xl space-y-3">
-          {hero ? (
-            <>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-300">
-                Featured · {hero.media_type}
-                {hero.year ? ` · ${hero.year}` : ''}
-              </p>
-              <h1 className="text-4xl lg:text-5xl font-bold tracking-tight text-white uppercase leading-[1.03] line-clamp-2">
-                {hero.title}
-              </h1>
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => onOpenItem(hero)}
-                  className="h-11 px-7 rounded-full bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2 hover:bg-zinc-200 transition-colors"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Watch Now
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleHeroSave(hero)}
-                  className="h-11 px-5 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-white text-sm font-medium flex items-center gap-2 transition-colors"
-                >
-                  {isHeroSaved ? (
+        {/* Sharp right-side artwork smoothly feathered into the dark left stage */}
+        {hero?.poster_url && (
+          <div
+            className="absolute inset-y-0 right-0 w-[72%] lg:w-[62%] pointer-events-none"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to left, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
+              maskImage:
+                'linear-gradient(to left, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
+            }}
+          >
+            <img
+              key={`art-${hero.id.value}`}
+              src={hero.poster_url}
+              alt={hero.title}
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-[50%_18%] transition-opacity duration-700"
+            />
+          </div>
+        )}
+
+        {/* Multi-stop cinema vignettes */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: `linear-gradient(90deg, #07080b 0%, rgba(7,8,11,0.88) 32%, rgba(7,8,11,0.38) 58%, rgba(${heroTint}, 0.08) 100%)`,
+          }}
+        />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(7,8,11,0.45) 0%, rgba(7,8,11,0) 28%, rgba(7,8,11,0.52) 76%, #07080b 100%)',
+          }}
+        />
+
+        {/* Hero Typography & Actions (cleared of 72px slim left rail) */}
+        <div className="absolute left-[88px] right-8 bottom-12 flex items-end justify-between gap-6">
+          <div className="max-w-xl space-y-3.5">
+            {hero && heroClean ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300/90">
+                  <span>Featured</span>
+                  <span className="text-zinc-500">·</span>
+                  <span>{hero.media_type}</span>
+                  {hero.year && (
                     <>
-                      <Check className="w-4 h-4 text-emerald-400" />
-                      Saved
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-4 h-4" />
-                      Save
+                      <span className="text-zinc-500">·</span>
+                      <span>{hero.year}</span>
                     </>
                   )}
-                </button>
+                  {heroClean.tags.slice(0, 2).map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2 py-0.5 rounded bg-white/12 text-[10px] tracking-[0.08em] text-zinc-100"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <h1 className="text-4xl lg:text-6xl font-bold tracking-tight text-white leading-[1.02] line-clamp-2 drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]">
+                  {heroClean.title}
+                </h1>
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenItem(hero)}
+                    className="h-12 px-8 rounded-xl bg-white text-[#07080b] text-sm font-semibold flex items-center gap-2.5 hover:bg-zinc-200 active:scale-[0.98] transition-all shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    Watch Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleHeroSave(hero)}
+                    className="h-12 px-5 rounded-xl bg-white/[0.12] hover:bg-white/[0.2] border border-white/15 backdrop-blur-md text-white text-sm font-medium flex items-center gap-2 transition-colors"
+                    title={isHeroSaved ? 'Remove from Library' : 'Add to Library'}
+                  >
+                    {isHeroSaved ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        Saved
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        Watchlist
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            ) : loading ? (
+              <div className="space-y-3">
+                <div className="h-12 w-80 rounded-xl bg-white/10" />
+                <div className="h-12 w-40 rounded-xl bg-white/10" />
               </div>
-            </>
-          ) : loading ? (
-            <div className="space-y-3">
-              <div className="h-10 w-80 rounded-lg bg-white/10" />
-              <div className="h-11 w-36 rounded-full bg-white/10" />
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <h1 className="text-3xl font-bold text-white">Playora PC</h1>
-              <p className="text-sm text-zinc-400">
-                Press Ctrl+K to search or open Browse to load titles.
-              </p>
+            ) : (
+              <div className="space-y-1.5">
+                <h1 className="text-3xl font-bold text-white">Playora PC</h1>
+                <p className="text-sm text-zinc-400">
+                  Press Ctrl+K to search or open Browse to load titles.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Hotstar-style thumbnail/dot carousel switcher */}
+          {heroSlides.length > 1 && (
+            <div className="hidden sm:flex items-center gap-2 pb-1">
+              {heroSlides.map((slide, idx) => {
+                const active = idx === safeHeroIndex
+                return (
+                  <button
+                    key={`${slide.id.provider}:${slide.id.value}`}
+                    type="button"
+                    onClick={() => setHeroIndex(idx)}
+                    aria-label={`Show featured title ${cleanDisplayTitle(slide.title).title}`}
+                    title={cleanDisplayTitle(slide.title).title}
+                    className={`relative rounded-lg overflow-hidden transition-all duration-300 ${
+                      active
+                        ? 'w-16 h-10 ring-2 ring-white opacity-100 scale-105'
+                        : 'w-12 h-8 opacity-50 hover:opacity-85'
+                    }`}
+                  >
+                    {slide.poster_url ? (
+                      <img
+                        src={slide.poster_url}
+                        alt=""
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="block w-full h-full bg-white/20" />
+                    )}
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
       </section>
 
-      <div className="px-8 space-y-8 -mt-2 relative z-10">
-        {/* Continue Watching 16:9 Rail */}
-        {history.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-white tracking-tight">
+      <div className="pl-[88px] pr-8 space-y-9 -mt-4 relative z-10">
+        {/* Continue Watching 16:9 Rail (deduplicated) */}
+        {dedupedHistory.length > 0 && (
+          <section className="space-y-3.5">
+            <h2 className="text-lg font-semibold text-white tracking-tight flex items-center gap-1.5">
               Continue Watching
+              <ChevronRight className="w-4 h-4 text-zinc-500" />
             </h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {history.slice(0, 4).map((h) => (
-                <button
-                  key={`${h.provider}:${h.subject_id}:${h.season}:${h.episode}`}
-                  type="button"
-                  onClick={() => onResumeHistory(h)}
-                  className="group relative aspect-video rounded-2xl overflow-hidden bg-[#12141b] border border-white/[0.08] hover:border-white/25 text-left transition-all"
-                >
-                  <PosterArt title={h.title} posterUrl={h.cover_url} showOverlayText={false} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                  <div className="absolute inset-x-3.5 bottom-4">
-                    <p className="text-sm font-medium text-white truncate">{h.title}</p>
-                    <p className="text-xs text-zinc-400 truncate">
-                      {h.season > 0 && h.episode > 0 ? `S${h.season} E${h.episode} · ` : ''}
-                      {h.formatted_progress}
-                    </p>
-                  </div>
-                  <div className="absolute inset-x-3.5 bottom-2 h-1 rounded-full bg-white/20 overflow-hidden">
-                    <div
-                      className="h-full bg-white rounded-full"
-                      style={{ width: `${Math.min(100, Math.max(4, h.percent))}%` }}
-                    />
-                  </div>
-                </button>
-              ))}
+              {dedupedHistory.map((h) => {
+                const cleaned = cleanDisplayTitle(h.title)
+                return (
+                  <button
+                    key={`${h.provider}:${h.subject_id}:${h.season}:${h.episode}`}
+                    type="button"
+                    onClick={() => onResumeHistory(h)}
+                    className="group relative aspect-video rounded-2xl overflow-hidden bg-[#12141b] border border-white/[0.08] hover:border-white/30 text-left transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <PosterArt title={h.title} posterUrl={h.cover_url} showOverlayText={false} />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/30 to-transparent" />
+                    <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/55 backdrop-blur-sm border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
+                    </div>
+                    <div className="absolute inset-x-3.5 bottom-4">
+                      <p className="text-sm font-medium text-white truncate">{cleaned.title}</p>
+                      <p className="text-xs text-zinc-400 truncate">
+                        {h.season > 0 && h.episode > 0 ? `S${h.season} E${h.episode} · ` : ''}
+                        {h.formatted_progress}
+                      </p>
+                    </div>
+                    <div className="absolute inset-x-3.5 bottom-2 h-1 rounded-full bg-white/20 overflow-hidden">
+                      <div
+                        className="h-full bg-white rounded-full"
+                        style={{ width: `${Math.min(100, Math.max(4, h.percent))}%` }}
+                      />
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </section>
         )}
 
         {/* Trending Grid */}
         {trending.length > 0 && (
-          <section className="space-y-3">
+          <section className="space-y-3.5">
             <h2 className="text-lg font-semibold text-white tracking-tight">Trending Now</h2>
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {trending.map((item) => (
@@ -154,14 +339,50 @@ export function HomeScreen({
           </section>
         )}
 
-        {/* Discover Grid */}
-        {discover.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-white tracking-tight">More to Watch</h2>
+        {/* Movies Row (matching v1.2.0 classifications) */}
+        {moviesRow.length > 0 && (
+          <section className="space-y-3.5">
+            <h2 className="text-lg font-semibold text-white tracking-tight">Movies</h2>
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {discover.map((item) => (
+              {moviesRow.map((item) => (
                 <PcPosterCard
-                  key={`${item.id.provider}:${item.id.value}`}
+                  key={`mv-${item.id.provider}:${item.id.value}`}
+                  item={item}
+                  onOpen={onOpenItem}
+                  onPrefetch={onPrefetchItem}
+                  onCancelPrefetch={onCancelPrefetch}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Series Row (matching v1.2.0 classifications) */}
+        {seriesRow.length > 0 && (
+          <section className="space-y-3.5">
+            <h2 className="text-lg font-semibold text-white tracking-tight">Series</h2>
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {seriesRow.map((item) => (
+                <PcPosterCard
+                  key={`sr-${item.id.provider}:${item.id.value}`}
+                  item={item}
+                  onOpen={onOpenItem}
+                  onPrefetch={onPrefetchItem}
+                  onCancelPrefetch={onCancelPrefetch}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Anime Row (matching v1.2.0 classifications) */}
+        {animeRow.length > 0 && (
+          <section className="space-y-3.5">
+            <h2 className="text-lg font-semibold text-white tracking-tight">Anime</h2>
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {animeRow.map((item) => (
+                <PcPosterCard
+                  key={`an-${item.id.provider}:${item.id.value}`}
                   item={item}
                   onOpen={onOpenItem}
                   onPrefetch={onPrefetchItem}

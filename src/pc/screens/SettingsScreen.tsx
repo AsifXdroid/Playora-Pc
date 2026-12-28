@@ -42,7 +42,7 @@ export function SettingsScreen({
   const [confirmClear, setConfirmClear] = useState(false)
 
   return (
-    <div className="min-h-full bg-[#07080b] px-8 py-6 space-y-6 max-w-4xl">
+    <div className="min-h-full bg-[#07080b] pl-[88px] pr-8 py-6 space-y-6 max-w-4xl">
       <h1 className="text-2xl font-bold tracking-tight text-white">Settings</h1>
 
       {/* Player Engine */}

@@ -1,21 +1,25 @@
+// Hotstar / JioHotstar PC-style Navigation Rail:
+//   - Slim 72px icon rail flush against the left edge (content bleeds behind it!)
+//   - Hover / focus smoothly expands an overlay gradient drawer with zero layout shift
+//   - Clean vertical icon stack: Search (Ctrl+K), Home, Browse, Library, Downloads, Settings
+
 import {
   Compass,
   Download,
   Home,
   Library,
-  PanelLeftClose,
-  PanelLeftOpen,
+  Play,
   Search,
   Settings,
 } from 'lucide-react'
+import { useState } from 'react'
 import type { PcTab } from '../types'
 
 interface SidebarProps {
   active: PcTab
-  collapsed: boolean
+  hasDetailOpen: boolean
   activeDownloads: number
   onSelect: (tab: PcTab) => void
-  onToggleCollapse: () => void
   onOpenSearch: () => void
 }
 
@@ -29,111 +33,160 @@ const NAV_ITEMS: { id: PcTab; label: string; Icon: typeof Home }[] = [
 
 export function Sidebar({
   active,
-  collapsed,
+  hasDetailOpen,
   activeDownloads,
   onSelect,
-  onToggleCollapse,
   onOpenSearch,
 }: SidebarProps) {
+  const [expanded, setExpanded] = useState(false)
+
   return (
-    <aside
-      className={`shrink-0 h-full bg-[#0a0c11] border-r border-white/[0.07] flex flex-col transition-[width] duration-200 ease-out ${
-        collapsed ? 'w-[68px]' : 'w-[224px]'
-      }`}
-    >
-      {/* Brand + collapse toggle */}
-      <div className="h-14 px-3.5 flex items-center justify-between gap-2 shrink-0">
-        {!collapsed && (
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-white shrink-0" />
-            <span className="text-[16px] font-bold tracking-tight text-white truncate">
-              Playora
-            </span>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0 ${
-            collapsed ? 'mx-auto' : ''
-          }`}
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="w-4 h-4" />
-          ) : (
-            <PanelLeftClose className="w-4 h-4" />
-          )}
-        </button>
-      </div>
+    <>
+      {/* Smooth ambient dark scrim that fades across the hero when hovering the rail */}
+      <div
+        aria-hidden="true"
+        className={`fixed inset-y-0 left-0 z-30 pointer-events-none transition-opacity duration-300 ease-out ${
+          expanded ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          width: '320px',
+          background:
+            'linear-gradient(90deg, rgba(7,8,11,0.96) 0%, rgba(7,8,11,0.88) 48%, rgba(7,8,11,0.45) 76%, rgba(7,8,11,0) 100%)',
+        }}
+      />
 
-      {/* Ctrl+K Search trigger */}
-      <div className="px-2.5 pb-3">
+      {/* Constant subtle edge vignette so icons always read cleanly over bright hero art */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-y-0 left-0 z-30 pointer-events-none w-[96px]"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(7,8,11,0.82) 0%, rgba(7,8,11,0.42) 55%, rgba(7,8,11,0) 100%)',
+        }}
+      />
+
+      <aside
+        aria-label="PC navigation"
+        onMouseEnter={() => setExpanded(true)}
+        onMouseLeave={() => setExpanded(false)}
+        onFocus={() => setExpanded(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setExpanded(false)
+          }
+        }}
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col justify-between py-6 transition-[width] duration-250 ease-out ${
+          expanded ? 'w-[228px]' : 'w-[72px]'
+        }`}
+      >
+        {/* Top brand mark */}
         <button
           type="button"
-          onClick={onOpenSearch}
-          title="Search (Ctrl+K)"
-          className={`w-full h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] flex items-center text-zinc-400 hover:text-white transition-colors ${
-            collapsed ? 'justify-center px-0' : 'justify-between px-3'
-          }`}
+          onClick={() => onSelect('home')}
+          className="h-11 px-5 flex items-center gap-3.5 text-left group focus:outline-none"
+          title="Playora Home"
         >
-          <span className="flex items-center gap-2 min-w-0">
-            <Search className="w-4 h-4 shrink-0" />
-            {!collapsed && <span className="text-xs truncate">Search…</span>}
+          <span className="w-8 h-8 rounded-lg bg-white text-[#07080b] flex items-center justify-center shrink-0 shadow-[0_6px_20px_rgba(255,255,255,0.22)] transition-transform duration-200 group-hover:scale-105">
+            <Play className="w-4 h-4 fill-current ml-0.5" />
           </span>
-          {!collapsed && (
-            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.07] text-zinc-400">
-              Ctrl K
-            </kbd>
-          )}
+          <span
+            className={`text-[17px] font-bold tracking-tight text-white whitespace-nowrap transition-all duration-200 ${
+              expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+            }`}
+          >
+            Playora
+          </span>
         </button>
-      </div>
 
-      {/* Primary navigation */}
-      <nav aria-label="PC navigation" className="px-2.5 space-y-1 flex-1">
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
-          const isActive = active === id
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onSelect(id)}
-              title={collapsed ? label : undefined}
-              className={`w-full h-10 rounded-xl flex items-center gap-3 transition-colors ${
-                collapsed ? 'justify-center px-0' : 'px-3'
-              } ${
-                isActive
-                  ? 'bg-white text-[#07080b] font-semibold'
-                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+        {/* Centered Hotstar-style vertical icon navigation */}
+        <nav className="flex flex-col gap-2.5 my-auto px-3">
+          {/* Search trigger first (like Hotstar PC rail) */}
+          <button
+            type="button"
+            onClick={() => {
+              setExpanded(false)
+              onOpenSearch()
+            }}
+            title={expanded ? undefined : 'Search (Ctrl+K)'}
+            className="group relative h-11 rounded-xl flex items-center gap-4 px-3.5 text-zinc-400 hover:text-white transition-colors focus:outline-none"
+          >
+            <Search className="w-[21px] h-[21px] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+            <span
+              className={`flex items-center justify-between flex-1 min-w-0 whitespace-nowrap transition-all duration-200 ${
+                expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
               }`}
             >
-              <Icon className="w-[18px] h-[18px] shrink-0" />
-              {!collapsed && (
-                <span className="text-sm flex-1 text-left truncate">{label}</span>
-              )}
-              {!collapsed && id === 'downloads' && activeDownloads > 0 && (
+              <span className="text-[15px] font-medium">Search</span>
+              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-300">
+                Ctrl K
+              </kbd>
+            </span>
+          </button>
+
+          {NAV_ITEMS.map(({ id, label, Icon }) => {
+            const isActive = !hasDetailOpen && active === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setExpanded(false)
+                  onSelect(id)
+                }}
+                title={expanded ? undefined : label}
+                className={`group relative h-11 rounded-xl flex items-center gap-4 px-3.5 transition-colors focus:outline-none ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-zinc-400/90 hover:text-white'
+                }`}
+              >
+                {/* Crisp left active glow bar */}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.75)]"
+                  />
+                )}
+                <span className="relative flex items-center justify-center shrink-0">
+                  <Icon
+                    className={`w-[21px] h-[21px] transition-transform duration-200 group-hover:scale-110 ${
+                      isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'
+                    }`}
+                  />
+                  {id === 'downloads' && activeDownloads > 0 && !expanded && (
+                    <span className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] px-1 rounded-full bg-white text-[#07080b] text-[9px] font-bold flex items-center justify-center">
+                      {activeDownloads}
+                    </span>
+                  )}
+                </span>
                 <span
-                  className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
-                    isActive
-                      ? 'bg-[#07080b]/15 text-[#07080b]'
-                      : 'bg-white/12 text-white'
+                  className={`flex items-center justify-between flex-1 min-w-0 whitespace-nowrap transition-all duration-200 ${
+                    expanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
                   }`}
                 >
-                  {activeDownloads}
+                  <span className={`text-[15px] ${isActive ? 'font-semibold text-white' : 'font-medium'}`}>
+                    {label}
+                  </span>
+                  {id === 'downloads' && activeDownloads > 0 && (
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-white/15 text-white">
+                      {activeDownloads}
+                    </span>
+                  )}
                 </span>
-              )}
-            </button>
-          )
-        })}
-      </nav>
+              </button>
+            )
+          })}
+        </nav>
 
-      {/* Subtle footer */}
-      {!collapsed && (
-        <div className="px-4 py-3 border-t border-white/[0.06] text-[11px] text-zinc-500">
-          Playora PC · mpv engine
+        {/* Bottom subtle engine badge */}
+        <div
+          className={`px-6 text-[11px] text-zinc-500 whitespace-nowrap transition-opacity duration-200 ${
+            expanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          Playora PC · mpv
         </div>
-      )}
-    </aside>
+      </aside>
+    </>
   )
 }

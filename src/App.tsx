@@ -68,10 +68,16 @@ import { HomeScreen } from './pc/screens/HomeScreen'
 import { DownloadsScreen, LibraryScreen } from './pc/screens/LibraryAndDownloads'
 import { SettingsScreen } from './pc/screens/SettingsScreen'
 import {
+  bestRelease as pickBestRelease,
+  isDownloadableRelease,
+  withoutPreviews,
+} from './pc/smartPick'
+import {
   PC_ANIME_SNAPSHOT_KEY,
   PC_BROWSE_SNAPSHOT_KEY,
   SNAPSHOT_MAX_AGE_MS,
   isMagnetUrl,
+  isSeriesMedia,
   releaseBestUrl,
   type BrowseFilter,
   type LibrarySubTab,
@@ -121,7 +127,6 @@ export default function App() {
   // Shell state
   const [tab, setTab] = useState<PcTab>('home')
   const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('favorites')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<CatalogItem[]>([])
@@ -494,21 +499,23 @@ export default function App() {
     async (pickedRelease?: Release, playerOverride?: string) => {
       if (!selectedItem || !inTauri) return
       let activeStreams = streams
-      let release = pickedRelease ?? activeStreams?.releases[0]
+      const pickFrom = (list: Release[]) =>
+        pickBestRelease(withoutPreviews(list), {
+          hasCaptions: (activeStreams?.subtitles?.length ?? 0) > 0,
+        }) ?? undefined
+      let release = pickedRelease ?? (activeStreams ? pickFrom(activeStreams.releases) : undefined)
       if (!release) {
         activeStreams = await loadStreams()
-        release = activeStreams?.releases[0]
+        release = activeStreams ? pickFrom(activeStreams.releases) : undefined
       }
       if (!release) {
         showToast('No playable stream found')
         return
       }
       const rawUrl = releaseBestUrl(release)
-      const isSeries =
-        (details?.media_type ?? selectedItem.media_type) !== 'movie' &&
-        (details?.seasons.length ?? 0) > 0
-      const se = isSeries ? selectedSeason : 0
-      const ep = isSeries ? selectedEpisode : 0
+      const isSeries = isSeriesMedia(details, selectedItem)
+      const se = isSeries ? Math.max(1, selectedSeason) : 0
+      const ep = isSeries ? Math.max(1, selectedEpisode) : 0
       const hist = history.find(
         (h) => h.subject_id === selectedItem.id.value && h.season === se && h.episode === ep,
       )
@@ -643,13 +650,18 @@ export default function App() {
   const handleDownload = useCallback(
     async (rel: Release, season: number, episode: number) => {
       if (!selectedItem || !inTauri) return
+      if (!isDownloadableRelease(rel)) {
+        showToast('This streaming source cannot be downloaded — pick a direct file.')
+        return
+      }
+      const isSeries = isSeriesMedia(details, selectedItem) || season > 0
       try {
         await startDownload({
           provider: rel.provider,
           title: details?.title ?? selectedItem.title,
-          is_series: season > 0,
-          season,
-          episode,
+          is_series: isSeries,
+          season: isSeries ? Math.max(1, season) : 0,
+          episode: isSeries ? Math.max(1, episode) : 0,
           release: rel,
           cover_url: details?.poster_url ?? selectedItem.poster_url,
         })
@@ -683,12 +695,13 @@ export default function App() {
               autoSwitch: true,
             },
           )
+          const downloadable = withoutPreviews(res.releases).filter(isDownloadableRelease)
           const match =
-            res.releases.find(
-              (r) => r.provider === preferredProvider && (r.quality ?? '').includes(preferredQuality),
+            pickBestRelease(
+              downloadable.filter((r) => r.provider === preferredProvider),
+              { forDownload: true, preferredQuality },
             ) ??
-            res.releases.find((r) => (r.quality ?? '').includes(preferredQuality)) ??
-            res.releases[0]
+            pickBestRelease(downloadable, { forDownload: true, preferredQuality })
           if (!match) {
             skipped++
             continue
@@ -724,28 +737,29 @@ export default function App() {
     (d) => d.status === 'downloading' || d.status === 'queued',
   ).length
 
+  const savedIds = useMemo(() => new Set(favorites.map((f) => f.subject_id)), [favorites])
+
   return (
-    <div className="h-dvh w-full bg-[#07080b] text-[#f4f4f6] flex overflow-hidden">
-      {/* Slim Collapsible Left Sidebar */}
+    <div className="h-dvh w-full bg-[#07080b] text-[#f4f4f6] relative overflow-hidden">
+      {/* Hotstar PC-style fixed slim rail with hover-expand gradient overlay */}
       {!playerPayload && (
         <Sidebar
           active={tab}
-          collapsed={sidebarCollapsed}
+          hasDetailOpen={Boolean(selectedItem)}
           activeDownloads={activeDownloads}
           onSelect={(next) => {
             setTab(next)
             setSelectedItem(null)
             if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0
           }}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onOpenSearch={() => setSearchOpen(true)}
         />
       )}
 
-      {/* Main Content Area */}
+      {/* Full-bleed Main Content Area (content bleeds under the slim left rail) */}
       <main
         ref={mainScrollRef}
-        className="flex-1 overflow-y-auto overflow-x-clip overscroll-y-contain"
+        className="w-full h-full overflow-y-auto overflow-x-clip overscroll-y-contain"
       >
         {selectedItem ? (
           <DetailScreen
@@ -791,11 +805,10 @@ export default function App() {
         ) : tab === 'home' ? (
           <HomeScreen
             featured={browseItems}
+            anime={animeItems}
             loading={browseLoading}
             history={history}
-            isHeroSaved={Boolean(
-              browseItems[0] && favorites.some((f) => f.subject_id === browseItems[0].id.value),
-            )}
+            savedIds={savedIds}
             onToggleHeroSave={(heroItem) => {
               if (!inTauri) return
               void getMediaDetails(heroItem.id.provider, heroItem.id.value)

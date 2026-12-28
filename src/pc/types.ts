@@ -6,6 +6,23 @@ export const PC_BROWSE_SNAPSHOT_KEY = 'playora.pc.browse_snapshot_v1'
 export const PC_ANIME_SNAPSHOT_KEY = 'playora.pc.anime_snapshot_v1'
 export const SNAPSHOT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
+/**
+ * Canonical series test from Playora v1.2.0 (origin/main).
+ * Never rely on seasons-only checks before seasons have finished loading.
+ */
+export function isSeriesMedia(
+  details?: { media_type?: string | null; seasons?: unknown[] | null } | null,
+  item?: { media_type?: string | null } | null,
+): boolean {
+  return (
+    details?.media_type === 'series' ||
+    details?.media_type === 'anime' ||
+    (details?.seasons?.length ?? 0) > 0 ||
+    item?.media_type === 'series' ||
+    item?.media_type === 'anime'
+  )
+}
+
 export function providerLabel(p: string): string {
   switch (p) {
     case 'moviebox':
@@ -48,4 +65,33 @@ export function formatClock(secs: number): string {
   const s = total % 60
   if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
   return `${m}:${String(s).padStart(2, '0')}`
+}
+
+const CAM_TAG_RE = /\b(cam|hdcam|hd-cam|ts|hdts|telesync|tc|hdtc|camrip)\b/i
+
+export function isCamReleaseTitle(raw: string): boolean {
+  return CAM_TAG_RE.test(raw)
+}
+
+export function cleanDisplayTitle(raw: string): { title: string; tags: string[] } {
+  const tags: string[] = []
+  const cleaned = raw
+    .replace(/\[([^\]]+)\]/g, (_, inner: string) => {
+      const token = inner.trim()
+      if (token && token.length <= 24) tags.push(token)
+      return ' '
+    })
+    .replace(/\s+/g, ' ')
+    .trim()
+  return {
+    title: cleaned || raw,
+    tags: Array.from(new Set(tags)),
+  }
+}
+
+export function normalizeTitleKey(raw: string): string {
+  return cleanDisplayTitle(raw)
+    .title.toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
 }

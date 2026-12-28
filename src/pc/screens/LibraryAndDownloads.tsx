@@ -41,7 +41,7 @@ export function LibraryScreen({
   onRemoveHistory: (h: UiHistoryItem) => void
 }) {
   return (
-    <div className="min-h-full bg-[#07080b] px-8 py-6 space-y-6">
+    <div className="min-h-full bg-[#07080b] pl-[88px] pr-8 py-6 space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight text-white">Library</h1>
         <div className="bg-[#11131a] border border-white/[0.08] p-1 rounded-full flex items-center gap-1">
@@ -149,7 +149,7 @@ export function DownloadsScreen({
   onDeleteLocal: (path: string) => void
 }) {
   return (
-    <div className="min-h-full bg-[#07080b] px-8 py-6 space-y-6">
+    <div className="min-h-full bg-[#07080b] pl-[88px] pr-8 py-6 space-y-6">
       <h1 className="text-2xl font-bold tracking-tight text-white">Downloads</h1>
 
       {downloads.length === 0 && localFiles.length === 0 ? (
